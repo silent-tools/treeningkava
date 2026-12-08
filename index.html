@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hommikutrenn</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f3bd1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trenn">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday habit tool, calm and encouraging
+   IDEA a bike computer + a 12-week route sheet taped to the handlebar
+   PICTURE the route strip: 36 session cells (12 weeks × 3) that fill with lime as he trains
+   COLOUR cobalt band, white/ink ground, lime for done, coral for "too hard"
+   TYPE Barlow Condensed numerals + Barlow text
+   LAYOUT one phone column: band with progress + route, this week's 3 sessions, log, plan, settings */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0f2e);--ink:light-dark(#0d0f1a,#eef0ff);--mut:light-dark(#585d73,#a9afd0);--band:light-dark(#1f3bd1,#1a2a9e);--acc:#e6ff2e;--panel:light-dark(#f2f4fb,#151a45);--line:light-dark(#dce1f0,#2b3272);--hot:#ff5a3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:620px;margin:0 auto;padding:0 16px}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
+h2{font-size:28px;margin:28px 0 12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff;padding:20px 0 18px}
+.top h1{font-size:40px}
+.sub{color:#dfe4ff;font-size:16px;margin-top:4px}
+.stats{display:flex;gap:22px;margin:16px 0 14px;flex-wrap:wrap}
+.stats .num{font-size:44px;color:var(--acc)}
+.stats small{display:block;color:#dfe4ff;font-size:13px}
+.route{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.wk{display:grid;gap:4px;background:none;border:0;padding:3px 0;border-radius:6px}
+.wk.cur{background:rgba(255,255,255,.16)}
+.cell{height:18px;border-radius:4px;background:rgba(255,255,255,.18)}
+.cell.done{background:var(--acc)}
+.cell.hard{background:var(--hot)}
+.cell.skip{background:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 3px,transparent 3px 6px)}
+.wkn{font-size:13px;color:#dfe4ff;text-align:center}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#dfe4ff;margin-top:10px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style>
+<header class="top"><div class="wrap">
+  <h1>Hommikutrenn</h1>
+  <div class="sub" id="sub">12 nädalat · 3 trenni nädalas</div>
+  <div class="stats">
+    <div><span class="num" id="sDone">0</span><small>trenni tehtud / 36</small></div>
+    <div><span class="num" id="sMin">0</span><small>minutit kokku</small></div>
+    <div><span class="num" id="sKg">–</span><small>kaalu muutus, kg</small></div>
+  </div>
+  <div class="route" id="route" aria-label="12 nädala trennid"></div>
+  <div class="legend"><span><i style="background:var(--acc)"></i>tehtud</span><span><i style="background:var(--hot)"></i>tundus liiga raske</span><span><i style="background:repeating-linear-gradient(45deg,#fff8 0 3px,transparent 3px 6px)"></i>jäi vahele</span></div>
+</div></header>
+
+<style>
+.wnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 4px}
+.wnav h2{margin:0}
+.arr{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:20px}
+.arr:disabled{opacity:.35}
+.phase{color:var(--mut);margin:0 0 14px}
+.tip{background:var(--panel);border-left:4px solid var(--band);padding:12px 14px;border-radius:8px;margin-bottom:14px}
+.ses{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:var(--bg)}
+.ses.done{border-color:color-mix(in srgb,var(--band) 50%,var(--line))}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sh h3{margin:0;font-size:18px}
+.tot{font-family:"Barlow Condensed",sans-serif;font-size:30px;white-space:nowrap}
+.tot small{font-size:16px;color:var(--mut)}
+.pill{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;background:var(--panel);margin:6px 6px 0 0;white-space:nowrap}
+.pill.on{background:var(--acc);color:#0d0f1a}
+.ses p{margin:8px 0 0}
+.ex{margin:8px 0 0;padding:0;list-style:none}
+.ex>li{border-top:1px solid var(--line)}
+.ex summary{display:flex;justify-content:space-between;gap:10px;margin:0;padding:11px 0;min-height:44px;list-style:none;color:var(--ink);font-weight:500}
+.ex summary::-webkit-details-marker{display:none}
+.ex summary span:first-child::before{content:"+ ";color:var(--mut)}
+.ex details[open] summary span:first-child::before{content:"– "}
+.rp{white-space:nowrap;color:var(--mut);font-family:"Barlow Condensed",sans-serif;font-size:18px}
+.exd{padding:0 0 12px;font-size:15px}
+.exd p{margin:6px 0}
+.exd ol{margin:6px 0;padding-left:20px}
+.exd ol li{margin-bottom:4px}
+.mus{color:var(--mut)}
+.anw{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:12px;align-items:center;background:var(--panel);border-radius:12px;padding:8px 10px;margin:4px 0 8px}
+.anim{width:100%;height:auto;aspect-ratio:240/212;display:block}
+.cues{display:grid;gap:6px}
+.cues span{font-size:14px;line-height:1.3;padding-left:10px;border-left:3px solid var(--band)}
+@media(max-width:440px){.anw{grid-template-columns:minmax(0,1fr)}.anim{max-width:260px;margin:0 auto}}
+.blk{margin-top:12px;font-size:15px}
+.blk b{font-size:16px}
+.strh{margin-top:12px;padding-top:10px;border-top:2px solid var(--band);font-size:15px}
+details summary{cursor:pointer;margin-top:8px;color:var(--band);font-weight:600}
+:root[data-theme=dark] details summary{color:#9fb0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) details summary{color:#9fb0ff}}
+.log{margin-top:10px;font-size:15px;color:var(--mut)}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--band);color:#fff;font-weight:600;margin-top:12px}
+.btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.btn.warn{background:var(--hot);color:#fff}
+</style>
+<main class="wrap">
+  <div class="wnav"><button class="arr" id="prev" aria-label="Eelmine nädal">‹</button><h2 id="wTitle">Nädal 1</h2><button class="arr" id="next" aria-label="Järgmine nädal">›</button></div>
+  <p class="phase" id="wPhase"></p>
+  <div class="tip" id="advice"></div>
+  <div id="sessions"></div>
+
+<style>
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sum div{background:var(--panel);border-radius:10px;padding:10px}
+.sum .num{font-size:28px}
+.sum small{display:block;color:var(--mut);font-size:13px}
+.fig{position:relative;height:160px;margin-top:12px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font:13px Barlow,sans-serif;fill:var(--mut)}
+.hist{list-style:none;padding:0;margin:12px 0 0}
+.hist li{border-top:1px solid var(--line);padding:10px 0}
+.hist b{font-weight:600}
+.hist .m{color:var(--mut);font-size:15px}
+.empty{color:var(--mut)}
+</style>
+  <h2>Päevik</h2>
+  <div class="sum" id="sum"></div>
+  <div class="fig" id="kgFig" hidden><svg id="kgSvg" role="img" aria-label="Kaalu muutus"></svg></div>
+  <ul class="hist" id="hist"></ul>
+
+<style>
+.ph{border-top:1px solid var(--line);padding:12px 0}
+.ph h3{margin:0;font-size:18px}
+.ph p{margin:4px 0 0;color:var(--mut)}
+.rules li{margin-bottom:6px}
+</style>
+  <h2>Kava ülevaade</h2>
+  <p class="phase">Iga trenn kestab kõige rohkem 65 minutit.</p>
+  <div class="ph"><h3>Nädalad 1–4 · Taastamine</h3><p>Aeroobne baas tuleb tagasi, sidemed ja kõõlused harjuvad koormusega. Sweet spot intervallid ja jõutrennis 3 × 8 umbes 3 kordusega varuks. 1. nädalal pulsitest. 4. nädal on kergem.</p></div>
+  <div class="ph"><h3>Nädalad 5–8 · Ehitus</h3><p>Sweet spoti blokid lähevad pikemaks, 7. nädalal tuleb lävi. Jõutrennis 4 × 6 umbes 2 kordusega varuks. 8. nädal on kergem.</p></div>
+  <div class="ph"><h3>Nädalad 9–12 · Intensiivsus</h3><p>VO2max ja lävi vahelduvad, jõutrennis 4 × 5 umbes 1–2 kordusega varuks. 12. nädalal kordustest ja kerge nädal.</p></div>
+  <details><summary>Jõutrenni reeglid</summary>
+    <ul class="rules">
+      <li><b>Nädal:</b> trenn 1 on alakeha (A), trenn 3 ülakeha (B). Trenn 2 on ainult ratas.</li>
+      <li><b>Järjekord:</b> kõigepealt Z2 sõit, siis jõutrenn. Enne kükki ja surumist tee 2–3 kerget soojendusseeriat (näiteks tühi kang × 8, 50% × 5, 70% × 3).</li>
+      <li><b>Põhiharjutused</b> (kükk, rumeenia jõutõmme, surumine, ülatõmme): tee kõik ühe harjutuse seeriad ära, puhka iga seeria järel 2 min ja mine siis järgmise harjutuse juurde.</li>
+      <li><b>Paar:</b> kaks abiharjutust järjest ilma pausita, siis 60 s pausi. See on üks ring. Nii mahub trenn ajalimiidi sisse.</li>
+      <li><b>Mitu kordust jääb varuks:</b> „3 kordust varuks“ tähendab, et lõpetad seeria siis, kui jõuaksid veel umbes 3 kordust korralikult teha.</li>
+      <li><b>Varuks jäävad kordused:</b> kavas on kirjas, mitu kordust peaks seeria lõpus veel jõudma. Pärast pikka pausi on lihasjõud kiiremini tagasi kui kõõlused ja sidemed. Jäta varu, isegi kui tundub, et suudaksid rohkem.</li>
+      <li><b>Arenemine:</b> kui kõik seeriad lähevad läbi nõutud varuga, lisa järgmisel nädalal raskust: kükk ja rumeenia jõutõmme +2,5–5 kg, surumine +2,5 kg, abiharjutused 1 hantliaste.</li>
+      <li><b>Ajalimiit 65 min:</b> iga trenn mahub 65 minuti sisse. Kui aeg hakkab otsa, jäta ära viimane abiharjutus. Soojendusseeriaid ja põhiharjutust ära jäta vahele.</li>
+      <li><b>Kergem nädal</b> (4, 8 ja 12): sama raskus, 1 seeria vähem.</li>
+      <li><b>Valu:</b> lihasvalu (DOMS) esimestel nädalatel on normaalne. Terav valu liigeses või kõõluses ei ole normaalne: lõpeta see harjutus ja vali asendus.</li>
+    </ul>
+  </details>
+  <details><summary>Tsoonid ja hommikureeglid</summary>
+    <ul class="rules">
+      <li><b>Läve pulss</b> on keskmine pulss 30 min maksimaalse ühtlase pingutuse viimasel 20 minutil. Selle saad 1. nädala testist.</li>
+      <li><b>Z2:</b> 75–85% läve pulsist, saad rääkida täislausetega.</li>
+      <li><b>Sweet spot:</b> 90–95% läve pulsist, raske, aga kontrollitud.</li>
+      <li><b>Lävi:</b> 95–100% läve pulsist.</li>
+      <li><b>VO2max:</b> sõida tunde järgi, 9/10. Pulss jõuab 3 minutiga järele alles korduse lõpus.</li>
+      <li><b>Pulsi viivitus:</b> intervalli esimesel 1–2 minutil pulss alles tõuseb. Vali võimsus või takistus tunde järgi ja kontrolli pulssi korduse teises pooles.</li>
+      <li><b>Kui ratas näitab vatte,</b> pane need logisse märkusesse. Nii saad 12. nädalal tulemusi võrrelda.</li>
+      <li><b>Pulsivöö:</b> rinnavöö on intervallides palju täpsem kui käekell.</li>
+      <li><b>Hommik:</b> riided ja vesi õhtul valmis, enne trenni kerge suupiste. Kui ei taha, tee 10 minutit Z2 ja otsusta siis.</li>
+      <li>Kui sul on südame- või vererõhuprobleeme, räägi enne intensiivse trenni alustamist arstiga.</li>
+    </ul>
+  </details>
+
+<style>
+.set{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:8px}
+.set label{display:grid;gap:4px;font-size:15px}
+.set input{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg)}
+.foot{color:var(--mut);font-size:13px;margin:22px 0 40px}
+#confirmWipe{display:none}
+</style>
+  <h2>Seaded</h2>
+  <div class="set">
+    <label for="start">Kava alguskuupäev (esmaspäev)<input type="date" id="start"></label>
+    <label for="lthr">Läve pulss, lööki/min<input type="number" id="lthr" inputmode="numeric" min="100" max="210" placeholder="pärast testi" style="width:9em"></label>
+    <button class="btn ghost" id="copy">Kopeeri andmed</button>
+    <button class="btn ghost" id="wipe">Kustuta kõik</button>
+    <button class="btn warn" id="confirmWipe">Jah, kustuta</button>
+  </div>
+  <p class="foot" id="saveState">Andmed on salvestatud selle seadme brauseris.</p>
+</main>
+
+<style>
+.veil{position:fixed;inset:0;background:rgba(5,8,30,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.veil.open{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet h3{font-family:"Barlow Condensed",sans-serif;font-size:28px;margin:0 0 4px}
+.q{margin:16px 0 6px;font-weight:600}
+.seg{display:grid;gap:6px}
+.seg.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.seg.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14px;line-height:1.15;padding:4px}
+.seg button[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fld{display:grid;gap:4px;font-size:15px}
+.fld input,.fld textarea{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);width:100%}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+</style>
+<div class="veil" id="veil" role="dialog" aria-modal="true" aria-labelledby="fT">
+  <form class="sheet" id="form">
+    <h3 id="fT">Trenn</h3>
+    <div class="m" id="fPlan" style="color:var(--mut)"></div>
+    <div class="q">Kuidas sa ennast tundsid?</div>
+    <div class="seg c5" id="feel"></div>
+    <div class="q">Kuidas kava tundus?</div>
+    <div class="seg c3" id="plan"></div>
+    <div class="q">Mida sa tegelikult tegid?</div>
+    <div class="grid2">
+      <label class="fld" for="fDate">Kuupäev<input type="date" id="fDate"></label>
+      <label class="fld" for="fMin">Rattasõit, min<input type="number" id="fMin" inputmode="numeric" min="0" max="300"></label>
+      <label class="fld" for="fHr">Keskmine pulss<input type="number" id="fHr" inputmode="numeric" min="60" max="220" placeholder="soovi korral"></label>
+      <label class="fld" for="fKm">Läbitud, km<input type="number" id="fKm" inputmode="decimal" step="0.1" min="0" placeholder="soovi korral"></label>
+      <label class="fld" for="fKg">Hommikune kaal, kg<input type="number" id="fKg" inputmode="decimal" step="0.1" min="40" max="200" placeholder="soovi korral"></label>
+    </div>
+    <div id="strBox"><div class="q">Jõutrenn</div><div class="seg c3" id="str"></div></div>
+    <label class="fld" for="fNote" style="margin-top:12px">Märkus<textarea id="fNote" rows="2" placeholder="nt halvasti magatud, põlv andis tunda"></textarea></label>
+    <div class="acts">
+      <button type="submit" class="btn">Salvesta</button>
+      <button type="button" class="btn ghost" id="fSkip">Jäi vahele</button>
+      <button type="button" class="btn ghost" id="fDel">Kustuta kirje</button>
+      <button type="button" class="btn ghost" id="fCancel">Tühista</button>
+    </div>
+  </form>
+</div>
+
+<script type="application/json" id="state" data-own>{"start":"2026-12-07","rev":0,"logs":{}}</script>
+<script data-own>
+{
+const TPL=document.documentElement.cloneNode(true);
+TPL.querySelectorAll('script:not([data-own])').forEach(n=>n.remove());
+TPL.removeAttribute('data-theme');
+
+const EX={
+kykk:{n:'Kükk kangiga',mus:'Reied, tuharad, kere',
+ s:'Kang on kõrgel trapetsilihastel, haare veidi õlgadest laiem. Jalad õlgade laiuselt, varbad 15–30° väljas.',
+ st:['Enne iga kordust hinga kõhtu ja pinguta kere (bracing).','Lasku kontrollitult, põlved liiguvad varvaste suunas.','Sügavus: puusaliiges põlve kõrgusel või allpool, kuni alaselg püsib neutraalne.','Tõustes tõusevad rind ja puusad koos, suru kogu tallaga.'],
+ t:'3-0-1 (3 s alla, ilma pausita, 1 s üles).',
+ e:['Puusad tõusevad enne rinda (kükk muutub kallutuseks)','Põlved vajuvad tõusul sisse','Alaselg ümardub kõige sügavamas kohas'],
+ lo:'Hantliga kükk (goblet) või jalapress',w:'Alusta umbes 50–60% sellest, mida kunagi tegid. Esimesel nädalal tõsta ainult siis, kui 3 kordust jääb reaalselt varuks.'},
+rdl:{n:'Rumeenia jõutõmme kangiga',mus:'Reie tagakülg, tuharad, selg',
+ s:'Võta kang puurist puusa kõrguselt, haare õlgade laiuselt. Põlved kergelt kõverad ja lukus.',
+ st:['Lükka puusad taha, kang libiseb mööda reisi alla.','Pinguta selja laiad lihased, nagu tahaksid kangi pooleks murda.','Peatu, kui reie tagakülg on pingul, tavaliselt sääre keskel. Selg on neutraalne.','Tõuse, viies puusad ette ja pigistades tuharaid. Ära kalluta üleval taha.'],
+ t:'3-0-1.',
+ e:['Selg ümardub sügavuse otsimisel','Põlved kõverduvad nagu kükis','Kang liigub kehast eemale'],
+ lo:'Rumeenia jõutõmme hantlitega',w:'Tavaliselt veidi kergem kui kükis. Alusta mõõdukalt, sest reie tagakülg on pärast pausi eriti tundlik.'},
+split:{n:'Bulgaaria kükk',mus:'Reied, tuharad, tasakaal',
+ s:'Tagumise jala pöid on pingil, esimene jalg on pika sammu kaugusel ees. Hantlid käes.',
+ st:['Lasku otse alla, kuni tagumine põlv on põranda lähedal.','Esimese jala kand jääb maha, suru sellega üles.','Kerge ettekalle koormab rohkem tuharat, püstine asend rohkem reit.','Alusta nõrgema jalaga ja tee mõlema jalaga sama arv kordusi.'],
+ t:'2-0-1.',
+ e:['Asend on liiga lühike, nii et esimese jala kand tõuseb','Esimene põlv vajub sisse','Tõukad tagumise jalaga'],
+ lo:'Väljaaste paigal, ilma pingita',w:'Esimesel nädalal tee ilma raskuseta või kergete hantlitega. Tasakaal ja lihasvalu tulevad üllatavalt kiiresti.'},
+pallof:{n:'Pallof press',mus:'Kere, pöörlemise takistamine',
+ s:'Seisa külg ploki või kummi poole, käepide rinna ees. Jalad õlgade laiuselt, põlved pehmed.',
+ st:['Suru käepide sirgete kätega ette.','Hoia 2 s ja ära lase kerel ploki poole pöörata.','Too käed rahulikult rinna juurde tagasi.','Tee kõik kordused ühele poole, siis teisele.'],
+ t:'Kontrollitud, 2 s hoid ees.',
+ e:['Kere pöörab kaasa','Õlad tõusevad üles','Puusad vajuvad küljele'],
+ lo:'Külgplank 20–30 s',w:'Kerge raskus. Kui hoid on lihtne, astu plokist kaugemale.'},
+bench:{n:'Lamades surumine kangiga',mus:'Rind, õlad, triitseps',
+ s:'Abaluud koos ja all, kerge kaar seljas, jalad kindlalt maas. Haare veidi õlgadest laiem.',
+ st:['Võta kang puurist sirgete kätega ja too see õlgade kohale.','Lasku rinna alaossa, küünarnukid on keha suhtes 45–60° nurga all.','Puuduta rinda ilma põrketa.','Suru kang tagasi samale joonele õlgade kohale.'],
+ t:'2-1-1 (1 s paus rinnal esimestel nädalatel).',
+ e:['Kang põrkab rinnalt','Tuharad tõusevad pingilt','Küünarnukid lähevad 90° külgedele, mis koormab õlgu'],
+ lo:'Hantlitega surumine',w:'Alusta umbes 50–60% kunagisest töökaalust. Kui treenid üksi, kasuta puuri turvatugesid.'},
+pull:{n:'Lõuatõmbed või ülatõmme plokil',mus:'Selja laiad lihased, biitseps',
+ s:'Haare õlgade laiuselt või veidi laiem.',
+ st:['Alusta abaluude allatõmbamisega, enne kui küünarnukid kõverduvad.','Tõmba rind kangi poole, küünarnukid alla ja taha.','Lõuatõmbel lõug üle kangi, plokil kang rinna ülaossa.','Lasku täies ulatuses alla, käed sirgeks.'],
+ t:'1-0-3 (3 s laskumine).',
+ e:['Kiikumine','Pool ulatust','Õlad tõusevad kõrvade juurde'],
+ lo:'Kummiga lõuatõmbed või plokk',w:'Kui täis lõuatõmbeid 6–8 tükki ei tule, tee plokil või kummiga. Kehakaal ise on suur raskus.'},
+row:{n:'Rinnatoega sõudmine hantlitega',mus:'Selja keskosa, abaluud',
+ s:'Kaldpink umbes 30–45°, rind vastu pinki, hantlid ripuvad otse all.',
+ st:['Tõmba hantlid puusade suunas, küünarnukid keha lähedal.','Üleval pigista abaluud kokku ja hoia 1 s.','Lase alla kontrollitult, kuni abaluud on venitatud.','Rind jääb kogu aeg pingi vastu.'],
+ t:'1-1-2.',
+ e:['Rind tõuseb pingilt, nii et sõudmine muutub kiikumiseks','Tõmbad õlgade, mitte puusa suunas','Õlad tõusevad üles'],
+ lo:'Sõudmine ühe hantliga, põlv pingil',w:'Rinnatugi säästab alaselga, mis on oluline, sest rumeenia jõutõmme on samal nädalal.'},
+ohp:{n:'Õlasurumine hantlitega istudes',mus:'Õlad, triitseps',
+ s:'Istu püstisel pingil, hantlid õlgade kõrgusel, küünarnukid veidi kehast ees.',
+ st:['Pinguta kõht ja hoia ribid all.','Suru hantlid üles ja veidi kokku.','Ülal käed sirged, aga ära löö hantleid kokku.','Lasku tagasi õlgade kõrgusele.'],
+ t:'2-0-1.',
+ e:['Alaselg kaardub','Küünarnukid lähevad otse külgedele','Liikumisulatus on lühike'],
+ lo:'Maamiini surumine või surumine masinal',w:'Õlad on sageli nõrgim lüli pärast pausi. Alusta konservatiivselt.'},
+carry:{n:'Farmeri kõnd',mus:'Haare, kere, õlad',
+ s:'Raske hantel või kettlebell kummaski käes.',
+ st:['Tõsta hantlid üles nagu jõutõmbes, selg sirge.','Rind püsti, õlad alla, kõht pingul.','Kõnni lühikeste kontrollitud sammudega.','Pane hantlid maha samamoodi, nagu üles tõstsid.'],
+ t:'30–40 m korraga.',
+ e:['Õlad vajuvad ette','Kõnnid kõikudes','Tõstad hantlid üles ümara seljaga'],
+ lo:'Kergemad hantlid, lühem maa',w:'Alusta umbes 20–24 kg hantlitega kummaski käes.'}};
+const STR={
+A1:{t:'Jõud A',v:'3',m:[['kykk',3,'8'],['rdl',3,'8']],p:[['split','8 / jalg'],['pallof','10 / pool']],pr:2},
+A2:{t:'Jõud A',v:'2',m:[['kykk',4,'6'],['rdl',3,'8']],p:[['split','8 / jalg'],['pallof','10 / pool']],pr:3},
+A3:{t:'Jõud A',v:'1–2',m:[['kykk',4,'5'],['rdl',3,'6']],p:[['split','6 / jalg'],['pallof','10 / pool']],pr:3},
+B1:{t:'Jõud B',v:'3',m:[['bench',3,'8'],['pull',3,'8']],p:[['row','10'],['ohp','10']],pr:2,f:['carry',2,'40 m']},
+B2:{t:'Jõud B',v:'2',m:[['bench',4,'6'],['pull',4,'6–8']],p:[['row','10'],['ohp','8']],pr:3,f:['carry',3,'40 m']},
+B3:{t:'Jõud B',v:'1–2',m:[['bench',4,'5'],['pull',4,'6']],p:[['row','8'],['ohp','8']],pr:3,f:['carry',3,'40 m']}};
+function strHtml(r){let n=0,o='<div class="strh"><b>'+r.t+'</b> · tee plokid selles järjekorras. Lõpeta iga seeria nii, et jõuaksid veel umbes '+r.v+' kordust teha. Puuduta harjutust, et näha juhist ja animatsiooni.</div>';
+ r.m.forEach(([id,s,rp],i)=>{o+='<div class="blk"><b>'+(++n)+'. Põhiharjutus</b> · '+s+' seeriat × '+rp+' kordust, iga seeria järel 2 min pausi.'+(i===0?' Enne tee 2–3 kerget soojendusseeriat.':'')+'</div><ul class="ex">'+exHtml(id,s+' × '+rp)+'</ul>'});
+ const [a,b]=r.p;o+='<div class="blk"><b>'+(++n)+'. Paar</b> · tee need kaks järjest ilma pausita, siis 60 s pausi. See on üks ring, kokku '+r.pr+' ringi.</div><ul class="ex">'+exHtml(a[0],a[1])+exHtml(b[0],b[1])+'</ul>';
+ if(r.f){const [id,s,rp]=r.f;o+='<div class="blk"><b>'+(++n)+'. Lõpetuseks</b> · '+s+' korda '+rp+', vahel 60 s pausi.</div><ul class="ex">'+exHtml(id,s+' × '+rp)+'</ul>'}
+ return o}
+function exHtml(id,reps){const x=EX[id];return '<li><details><summary><span>'+x.n+'</span><span class="rp">'+reps+'</span></summary><div class="exd">'
+ +(PO[id]?'<div class="anw"><svg class="anim" data-x="'+id+'" viewBox="0 0 240 212" role="img" aria-label="'+x.n+' animatsioon"></svg><div class="cues">'+PO[id].c.map(c=>'<span>'+c+'</span>').join('')+'</div></div>':'')
+ +'<p class="mus">'+x.mus+'</p><p><b>Asend.</b> '+x.s+'</p><ol>'+x.st.map(s=>'<li>'+s+'</li>').join('')+'</ol>'
+ +'<p><b>Tempo:</b> '+x.t+'</p>'+(x.w?'<p><b>Raskus:</b> '+x.w+'</p>':'')
+ +'<p><b>Vigade eest hoia:</b> '+x.e.join('; ').toLowerCase()+'.</p>'
+ +'<p><b>Asendus:</b> '+x.lo+'.</p></div></details></li>'}
+const PH=['Taastamine','Ehitus','Intensiivsus'];
+const Z2=(m)=>({m,p:'Z2',d:'Ühtlane sõit tsoonis 2: pulss {z2}, saad rääkida täislausetega. Esimesed 10 min tõuse tempoga järk-järgult.'});
+const Q=(m,p,d)=>({m,p,d,q:1});
+const W=[
+[{...Z2(40),s:'A1',sm:25},Q(40,'Test','Pulsitest: 10 min soojendus · 30 min nii kõvasti, kui suudad ühtlaselt hoida · ülejäänu maha. Viimase 20 min keskmine pulss on sinu läve pulss. Sisesta see seadetesse, siis arvutab äpp kõik tsoonid. Kui ratas näitab vatte, pane kirja ka keskmine võimsus.'),{...Z2(40),s:'B1',sm:25}],
+[{...Z2(40),s:'A1',sm:25},Q(45,'Sweet spot','15 min soojendus · 3 × 8 min pulsiga {ss}, vahel 4 min kergelt · ülejäänu maha.'),{...Z2(40),s:'B1',sm:25}],
+[{...Z2(40),s:'A1',sm:25},Q(50,'Sweet spot','15 min soojendus · 3 × 10 min pulsiga {ss}, vahel 5 min · ülejäänu maha.'),{...Z2(40),s:'B1',sm:25}],
+[{...Z2(35),s:'A1',sm:20,k:1},Q(40,'Sweet spot','Kergem nädal · 2 × 8 min pulsiga {ss}, vahel 5 min.'),{...Z2(35),s:'B1',sm:20,k:1}],
+[{...Z2(35),s:'A2',sm:30},Q(55,'Sweet spot','15 min soojendus · 3 × 12 min pulsiga {ss}, vahel 5 min · ülejäänu maha.'),{...Z2(35),s:'B2',sm:30}],
+[{...Z2(35),s:'A2',sm:30},Q(55,'Sweet spot','15 min soojendus · 2 × 20 min pulsiga {ss}, vahel 5 min · ülejäänu maha.'),{...Z2(35),s:'B2',sm:30}],
+[{...Z2(35),s:'A2',sm:30},Q(60,'Lävi','15 min soojendus · 4 × 8 min pulsiga {th}, vahel 4 min · ülejäänu maha.'),{...Z2(35),s:'B2',sm:30}],
+[{...Z2(30),s:'A2',sm:25,k:1},Q(45,'Sweet spot','Kergem nädal · 2 × 12 min pulsiga {ss}, vahel 5 min.'),{...Z2(30),s:'B2',sm:25,k:1}],
+[{...Z2(35),s:'A3',sm:30},Q(50,'VO2max','20 min soojendus koos 2 × 1 min kiirendusega · 5 × 3 min {vo}, vahel 3 min · maha.'),{...Z2(35),s:'B3',sm:30}],
+[{...Z2(35),s:'A3',sm:30},Q(60,'Lävi','15 min soojendus · 3 × 12 min pulsiga {th}, vahel 5 min · ülejäänu maha.'),{...Z2(35),s:'B3',sm:30}],
+[{...Z2(35),s:'A3',sm:30},Q(55,'VO2max','20 min soojendus · 6 × 3 min {vo}, vahel 3 min · maha.'),{...Z2(35),s:'B3',sm:30}],
+[{...Z2(35),s:'A3',sm:25,k:1},Q(40,'Test','Sama pulsitest nagu 1. nädalal. Võrdle tulemust: kui ratas näitab vatte, siis võimsust; kui ei, siis sõidu tunnetust samal pulsil.'),{...Z2(35),s:'B3',sm:25,k:1}]];
+const EASY=[4,8,12];
+const FEEL=['Väga väsinud','Väsinud','Normaalne','Hea','Väga hea'];
+const PLAN=['Liiga kerge','Paras','Liiga raske'];
+const SD=['Tehtud','Osaliselt','Jäi ära'];
+const DAYS=['E','K','R'];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fd=s=>{const d=pd(s);return d.getDate()+'.'+(d.getMonth()+1)+'.'};
+
+let S;
+try{S=JSON.parse($('state').textContent)}catch(e){S={start:'2026-12-07',rev:0,logs:{}}}
+try{const L=JSON.parse(localStorage.getItem('hommikutrenn')||'null');if(L&&L.rev>(S.rev||0))S=L}catch(e){}
+let art=null,wk=curWeek(),edit=null,sel={};
+
+function curWeek(){const d=Math.floor((pd(today())-pd(S.start))/864e5);return Math.min(12,Math.max(1,Math.floor(d/7)+1))}
+const key=(w,i)=>'w'+w+'s'+(i+1);
+function zf(t){const l=+S.lthr||0,r=(a,b)=>l?Math.round(a*l)+'–'+Math.round(b*l):Math.round(a*100)+'–'+Math.round(b*100)+'% läve pulsist';
+ return t.replace('{z2}',r(.75,.85)).replace('{ss}',r(.90,.95)).replace('{th}',r(.95,1)).replace('{vo}','maksimaalse ühtlase pingutusega (9/10), pulss ei jõua 3 minutiga järele, sõida tunde järgi');}
+function desc(s){return zf(s.d)+(s.k?' Jõutrennis tee igast harjutusest 1 seeria vähem.':'')}
+
+function renderTop(){
+  const L=Object.values(S.logs);
+  const done=L.filter(l=>!l.skip);
+  $('sDone').textContent=done.length;
+  $('sMin').textContent=done.reduce((a,l)=>a+(+l.min||0),0);
+  const kg=L.filter(l=>l.kg).sort((a,b)=>a.date<b.date?-1:1);
+  $('sKg').textContent=kg.length>1?((kg.at(-1).kg-kg[0].kg>0?'+':'')+(kg.at(-1).kg-kg[0].kg).toFixed(1)).replace('.',','):'–';
+  const c=curWeek(),st=pd(S.start);
+  $('sub').textContent=pd(today())<st?'Algab '+fd(S.start)+' · 3 trenni nädalas':'Nädal '+c+' / 12 · faas '+PH[Math.floor((c-1)/4)].toLowerCase();
+  $('route').innerHTML=W.map((w,wi)=>'<button class="wk'+(wi+1===wk?' cur':'')+'" data-w="'+(wi+1)+'" aria-label="Nädal '+(wi+1)+'">'+w.map((s,i)=>{const l=S.logs[key(wi+1,i)];return '<span class="cell'+(l?(l.skip?' skip':l.plan===2?' hard':' done'):'')+'"></span>'}).join('')+'<span class="wkn">'+(wi+1)+'</span></button>').join('');
+}
+
+function advice(){
+  const L=Object.values(S.logs).filter(l=>!l.skip).sort((a,b)=>a.date<b.date?1:-1).slice(0,3);
+  if(!L.length)return '<b>Esimene nädal:</b> sõida tänase vormi järgi, mitte selle järgi, mida kunagi suutsid. Aeroobne vorm tuleb tagasi kiiresti, kõõlused ja sidemed aeglasemalt.';
+  const hard=L.filter(l=>l.plan===2).length,easy=L.filter(l=>l.plan===0).length,f=L.reduce((a,l)=>a+(l.feel??2),0)/L.length;
+  if(hard>=2)return '<b>Viimased trennid on tundunud liiga rasked.</b> Korda järgmisel nädalal sama nädala kava, enne kui edasi lähed. Trennide arv jääb samaks.';
+  if(f<1.5)return '<b>Oled viimasel ajal väsinud.</b> Asenda järgmine intervalltrenn Z2 sõiduga ja tee jõutrennis 1 seeria vähem. Uni on praegu sama tähtis kui trenn.';
+  if(easy>=2)return '<b>Kava tundub kerge.</b> Kui intervallid on kerged, sõida pulsivahemiku ülemises osas. Jõutrennis lisa raskust reeglite järgi.';
+  return '<b>Tempo on paras.</b> Jätka kava järgi.';
+}
+
+function renderWeek(){
+  $('prev').disabled=wk<=1;$('next').disabled=wk>=12;
+  const st=new Date(pd(S.start).getTime()+(wk-1)*7*864e5);
+  $('wTitle').textContent='Nädal '+wk;
+  $('wPhase').textContent='Faas '+Math.ceil(wk/4)+' · '+PH[Math.ceil(wk/4)-1]+' · algab '+st.getDate()+'.'+(st.getMonth()+1)+'.'+(EASY.includes(wk)?' · kergem nädal':'');
+  $('advice').innerHTML=advice();
+  $('sessions').innerHTML=W[wk-1].map((s,i)=>{
+    const l=S.logs[key(wk,i)],r=s.s&&STR[s.s];
+    return '<article class="ses'+(l?' done':'')+'"><div class="sh"><h3>Trenn '+(i+1)+' <span style="color:var(--mut);font-weight:400">· soovitus '+DAYS[i]+'</span></h3><span class="tot">'+(s.m+(s.sm||0))+' <small>min</small></span></div>'
+    +'<span class="pill">Ratas '+s.m+' min</span><span class="pill'+(s.q?' on':'')+'">'+s.p+'</span>'+(r?'<span class="pill">'+r.t+' '+s.sm+' min</span>':'')
+    +'<p>'+desc(s)+'</p>'
+    +(r?strHtml(r):'')
+    +(l?'<div class="log">'+(l.skip?'Jäi vahele':esc(fd(l.date))+' · '+(FEEL[l.feel]||'')+' · kava '+(PLAN[l.plan]||'').toLowerCase()+' · '+esc(l.min)+' min')+(l.note?' · „'+esc(l.note)+'“':'')+'</div>':'')
+    +'<button class="btn'+(l?' ghost':'')+'" data-k="'+i+'">'+(l?'Muuda kirjet':'Kirjuta üles')+'</button></article>';
+  }).join('');
+}
+
+function renderLog(){
+  const all=Object.entries(S.logs).sort((a,b)=>a[1].date<b[1].date?1:-1);
+  const L=all.map(e=>e[1]).filter(l=>!l.skip);
+  const cnt=PLAN.map((_,i)=>L.filter(l=>l.plan===i).length);
+  const af=L.length?(L.reduce((a,l)=>a+(l.feel??2),0)/L.length):null;
+  $('sum').innerHTML='<div><span class="num">'+(af==null?'–':FEEL[Math.round(af)].split(' ').pop())+'</span><small>keskmine enesetunne</small></div>'
+   +'<div><span class="num">'+cnt[1]+'</span><small>korda paras</small></div>'
+   +'<div><span class="num">'+(cnt[2]+' / '+cnt[0])+'</span><small>liiga raske / kerge</small></div>';
+  $('hist').innerHTML=all.length?all.map(([k,l])=>{const m=k.match(/w(\d+)s(\d)/);return '<li><b>'+esc(fd(l.date))+' · nädal '+m[1]+', trenn '+m[2]+'</b><div class="m">'+(l.skip?'Jäi vahele':(FEEL[l.feel]||'')+' · kava '+(PLAN[l.plan]||'').toLowerCase()+' · '+esc(l.min)+' min ratast'+(l.s!=null?' · jõud: '+SD[l.s].toLowerCase():'')+(l.hr?' · pulss '+esc(l.hr):'')+(l.km?' · '+esc(l.km)+' km':'')+(l.kg?' · '+esc(String(l.kg).replace('.',','))+' kg':''))+(l.note?'<br>'+esc(l.note):'')+'</div></li>'}).join(''):'<li class="empty">Kirjeid veel pole. Pärast esimest trenni vajuta „Kirjuta üles”.</li>';
+  drawKg();
+}
+
+const svg=$('kgSvg');
+function drawKg(){
+  const P=Object.values(S.logs).filter(l=>l.kg).sort((a,b)=>a.date<b.date?-1:1);
+  $('kgFig').hidden=P.length<2;if(P.length<2)return;
+  const Wd=svg.clientWidth,H=svg.clientHeight;if(!Wd)return;
+  const v=P.map(p=>+p.kg),lo=Math.min(...v)-0.5,hi=Math.max(...v)+0.5,t0=pd(P[0].date),t1=pd(P.at(-1).date),sp=Math.max(1,t1-t0);
+  const x=p=>40+(pd(p.date)-t0)/sp*(Wd-60),y=k=>14+(hi-k)/(hi-lo)*(H-40);
+  const d=P.map((p,i)=>(i?'L':'M')+x(p).toFixed(1)+' '+y(+p.kg).toFixed(1)).join('');
+  svg.innerHTML='<line x1="40" x2="'+(Wd-20)+'" y1="'+(H-22)+'" y2="'+(H-22)+'" stroke="var(--line)"/>'
+   +'<text x="0" y="'+(y(hi-0.5)+4)+'">'+(hi-0.5).toFixed(1).replace('.',',')+'</text><text x="0" y="'+(y(lo+0.5)+4)+'">'+(lo+0.5).toFixed(1).replace('.',',')+'</text>'
+   +'<path d="'+d+'" fill="none" stroke="var(--band)" stroke-width="3" stroke-linejoin="round"/>'
+   +P.map(p=>'<circle cx="'+x(p)+'" cy="'+y(+p.kg)+'" r="4" fill="var(--band)"/>').join('')
+   +'<text x="40" y="'+(H-4)+'">'+esc(fd(P[0].date))+'</text><text x="'+(Wd-20)+'" y="'+(H-4)+'" text-anchor="end">'+esc(fd(P.at(-1).date))+'</text>';
+}
+const ro=new ResizeObserver(drawKg);ro.observe(svg);
+
+function seg(id,labels,field){
+  $(id).innerHTML=labels.map((t,i)=>'<button type="button" data-v="'+i+'" aria-pressed="'+(sel[field]===i)+'">'+t+'</button>').join('');
+}
+function openForm(i){
+  const s=W[wk-1][i],l=S.logs[key(wk,i)]||{};
+  edit={w:wk,i};sel={feel:l.feel,plan:l.plan,s:l.s};
+  $('fT').textContent='Nädal '+wk+' · trenn '+(i+1);
+  $('fPlan').textContent='Kava: ratas '+s.m+' min'+(s.s?' + '+STR[s.s].t.toLowerCase()+' '+s.sm+' min':'');
+  seg('feel',FEEL,'feel');seg('plan',PLAN,'plan');seg('str',SD,'s');
+  $('strBox').hidden=!s.s;
+  $('fDate').value=l.date||today();$('fMin').value=l.min??s.m;$('fHr').value=l.hr||'';$('fKm').value=l.km||'';$('fKg').value=l.kg||'';$('fNote').value=l.note||'';
+  $('fDel').hidden=!S.logs[key(wk,i)];
+  $('veil').classList.add('open');
+}
+const close=()=>{$('veil').classList.remove('open');edit=null};
+for(const [id,f] of [['feel','feel'],['plan','plan'],['str','s']])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel[f]=+b.dataset.v;[...$(id).children].forEach(c=>c.setAttribute('aria-pressed',c===b))});
+
+function buildDoc(){
+  const c=TPL.cloneNode(true);
+  c.querySelector('#state').textContent=JSON.stringify(S).replace(/</g,'\\u003c');
+  return '<!DOCTYPE html>\n'+c.outerHTML;
+}
+async function save(){
+  S.rev=Date.now();
+  try{localStorage.setItem('hommikutrenn',JSON.stringify(S))}catch(e){}
+  renderAll();
+  if(!art){$('saveState').textContent='Andmed on salvestatud selle seadme brauseris.';return}
+  $('saveState').textContent='Salvestan…';
+  try{await art.publish(buildDoc())}catch(e){$('saveState').textContent=(e&&e.code==='conflict')?'Leht uuendati teises seadmes, laen uuesti.':'Salvestatud ainult selles brauseris ('+esc(e&&e.code||'viga')+').'}
+}
+
+$('form').addEventListener('submit',e=>{e.preventDefault();if(!edit)return;
+  const n=v=>v===''?null:+String(v).replace(',','.');
+  S.logs[key(edit.w,edit.i)]={date:$('fDate').value||today(),feel:sel.feel??2,plan:sel.plan??1,s:W[edit.w-1][edit.i].s?(sel.s??0):null,min:n($('fMin').value)??0,hr:n($('fHr').value),km:n($('fKm').value),kg:n($('fKg').value),note:$('fNote').value.trim().slice(0,300)};
+  close();save()});
+$('fSkip').addEventListener('click',()=>{if(!edit)return;S.logs[key(edit.w,edit.i)]={date:$('fDate').value||today(),skip:1,min:0,note:$('fNote').value.trim().slice(0,300)};close();save()});
+$('fDel').addEventListener('click',()=>{if(!edit)return;delete S.logs[key(edit.w,edit.i)];close();save()});
+$('fCancel').addEventListener('click',close);
+$('veil').addEventListener('click',e=>{if(e.target===$('veil'))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('sessions').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)openForm(+b.dataset.k)});
+$('route').addEventListener('click',e=>{const b=e.target.closest('.wk');if(b){wk=+b.dataset.w;renderAll()}});
+$('prev').addEventListener('click',()=>{if(wk>1){wk--;renderAll()}});
+$('next').addEventListener('click',()=>{if(wk<12){wk++;renderAll()}});
+$('start').value=S.start;
+$('lthr').value=S.lthr||'';
+$('lthr').addEventListener('change',e=>{const v=+e.target.value;S.lthr=(v>=100&&v<=210)?v:null;save()});
+$('start').addEventListener('change',e=>{if(!e.target.value)return;S.start=e.target.value;wk=curWeek();save()});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));$('copy').textContent='Kopeeritud'}catch(e){$('copy').textContent='Ei õnnestunud'}});
+$('wipe').addEventListener('click',()=>{$('confirmWipe').style.display='inline-block'});
+$('confirmWipe').addEventListener('click',()=>{S.logs={};$('confirmWipe').style.display='none';save()});
+
+const BAR=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="17" fill="var(--band)"/><circle cx="'+x+'" cy="'+y+'" r="4" fill="var(--bg)"/>';
+const DB=(x,y)=>'<rect x="'+(x-13)+'" y="'+(y-3)+'" width="26" height="6" rx="2" fill="var(--band)"/><rect x="'+(x-15)+'" y="'+(y-8)+'" width="8" height="16" rx="2" fill="var(--band)"/><rect x="'+(x+7)+'" y="'+(y-8)+'" width="8" height="16" rx="2" fill="var(--band)"/>';
+const RC=(x,y,w,h)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="2" fill="var(--mut)" opacity=".45"/>';
+const PO={
+kykk:{A:{h:[126,38],n:[124,53],p:[118,113],k:[122,160],a:[120,205],t:[138,205],e:[104,80],w:[116,58]},
+      B:{h:[146,106],n:[140,120],p:[102,165],k:[148,160],a:[120,205],t:[138,205],e:[118,142],w:[132,124]},
+      q:P=>BAR(P.n[0]-6,P.n[1]+3),c:['Kere pingul enne iga kordust','Põlved varvaste suunas','Rind ja puusad tõusevad koos']},
+rdl:{A:{h:[124,38],n:[122,53],p:[120,113],k:[124,160],a:[120,205],t:[138,205],e:[126,85],w:[128,115]},
+     B:{h:[165,92],n:[150,100],p:[94,118],k:[128,162],a:[120,205],t:[138,205],e:[146,133],w:[140,165]},
+     q:P=>BAR(P.w[0],P.w[1]),c:['Puusad taha, mitte alla','Kang libiseb mööda jalgu','Selg jääb neutraalseks']},
+split:{A:{h:[120,40],n:[118,55],p:[115,115],k:[140,160],a:[150,205],t:[168,205],k2:[98,158],a2:[62,163],t2:[50,160],e:[120,88],w:[121,118]},
+       B:{h:[116,74],n:[114,89],p:[108,148],k:[147,163],a:[150,205],t:[168,205],k2:[95,195],a2:[62,163],t2:[50,160],e:[116,120],w:[116,150]},
+       q:P=>RC(28,165,68,6)+'<path d="M36 171V205M88 171V205" stroke="var(--mut)" stroke-width="4" opacity=".45"/>'+DB(P.w[0],P.w[1]),c:['Lasku otse alla','Esimese jala kand maas','Tõuka esimese jalaga']},
+pallof:{A:{h:[124,38],n:[122,55],p:[120,115],k:[126,160],a:[120,205],t:[138,205],e:[112,86],w:[140,82]},
+        B:{h:[124,38],n:[122,55],p:[120,115],k:[126,160],a:[120,205],t:[138,205],e:[152,72],w:[183,78]},
+        q:P=>'<path d="M16 60V100" stroke="var(--mut)" stroke-width="6" opacity=".45"/><path d="M18 80L'+P.w[0]+' '+P.w[1]+'" stroke="var(--band)" stroke-width="2" stroke-dasharray="5 4"/><circle cx="'+P.w[0]+'" cy="'+P.w[1]+'" r="6" fill="var(--band)"/>',c:['Suru otse ette','Kere ei pööra kaablile järele','Hoia 2 s']},
+bench:{A:{h:[84,154],n:[100,158],p:[160,158],k:[200,146],a:[205,198],t:[221,200],e:[122,174],w:[114,140]},
+       B:{h:[84,154],n:[100,158],p:[160,158],k:[200,146],a:[205,198],t:[221,200],e:[103,126],w:[104,93]},
+       q:P=>RC(66,166,112,7)+'<path d="M76 173V205M168 173V205" stroke="var(--mut)" stroke-width="4" opacity=".45"/>'+BAR(P.w[0],P.w[1]),c:['Abaluud koos ja all','Kang rinna alaossa, ilma põrketa','Küünarnukid 45–60°']},
+pull:{A:{h:[127,76],n:[122,92],p:[116,150],k:[160,144],a:[162,195],t:[178,197],e:[124,60],w:[126,28]},
+      B:{h:[121,76],n:[116,92],p:[116,150],k:[160,144],a:[162,195],t:[178,197],e:[110,120],w:[138,92]},
+      q:P=>RC(98,152,40,6)+'<path d="M118 158V205" stroke="var(--mut)" stroke-width="4" opacity=".45"/><circle cx="160" cy="136" r="7" fill="var(--mut)" opacity=".45"/><circle cx="132" cy="8" r="6" fill="var(--mut)" opacity=".6"/><path d="M132 8L'+P.w[0]+' '+P.w[1]+'" stroke="var(--mut)" stroke-width="2"/><path d="M'+(P.w[0]-22)+' '+P.w[1]+'H'+(P.w[0]+22)+'" stroke="var(--band)" stroke-width="6" stroke-linecap="round"/>',c:['Alusta abaluudega','Küünarnukid alla ja taha','Rind kangi poole']},
+row:{A:{h:[150,126],n:[138,138],p:[92,174],k:[62,186],a:[42,198],t:[54,205],e:[140,170],w:[142,199]},
+     B:{h:[150,126],n:[138,138],p:[92,174],k:[62,186],a:[42,198],t:[54,205],e:[110,148],w:[124,174]},
+     q:P=>'<path d="M74 196L148 128" stroke="var(--mut)" stroke-width="8" stroke-linecap="round" opacity=".45"/><path d="M108 162V205" stroke="var(--mut)" stroke-width="4" opacity=".45"/>'+DB(P.w[0],P.w[1]),c:['Rind jääb pingi vastu','Tõmba puusa suunas','Pigista abaluud kokku']},
+ohp:{A:{h:[114,75],n:[112,90],p:[110,150],k:[155,148],a:[158,195],t:[174,197],e:[126,118],w:[128,88]},
+     B:{h:[114,75],n:[112,90],p:[110,150],k:[155,148],a:[158,195],t:[174,197],e:[116,58],w:[118,28]},
+     q:P=>RC(95,152,42,6)+RC(90,70,6,88)+'<path d="M116 158V205" stroke="var(--mut)" stroke-width="4" opacity=".45"/>'+DB(P.w[0],P.w[1]),c:['Ribid all, kõht pingul','Suru üles ja veidi kokku','Küünarnukid veidi ees']},
+carry:{A:{h:[122,38],n:[120,53],p:[120,113],k:[132,158],a:[140,203],t:[156,205],k2:[112,160],a2:[100,200],t2:[112,205],e:[121,85],w:[122,116]},
+       B:{h:[122,38],n:[120,53],p:[120,113],k:[112,160],a:[100,200],t:[112,205],k2:[132,158],a2:[140,203],t2:[156,205],e:[121,85],w:[122,116]},
+       q:P=>DB(P.w[0],P.w[1]+6),c:['Rind püsti, õlad alla','Lühikesed kontrollitud sammud','Kõht pingul']}};
+const ln=(a,b,c,w)=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>';
+function pose(id,f){const o=PO[id],P={};for(const k in o.A)P[k]=[o.A[k][0]+(o.B[k][0]-o.A[k][0])*f,o.A[k][1]+(o.B[k][1]-o.A[k][1])*f];
+ const I='var(--ink)',M='var(--mut)';
+ return '<line x1="6" y1="206" x2="234" y2="206" stroke="var(--line)" stroke-width="2"/>'
+  +(P.k2?ln(P.p,P.k2,M,9)+ln(P.k2,P.a2,M,8)+ln(P.a2,P.t2,M,6):'')
+  +ln(P.p,P.k,I,10)+ln(P.k,P.a,I,9)+ln(P.a,P.t,I,6)+ln(P.n,P.p,I,12)
+  +'<circle cx="'+P.h[0]+'" cy="'+P.h[1]+'" r="12" fill="var(--ink)"/>'
+  +o.q(P)+ln(P.n,P.e,I,8)+ln(P.e,P.w,I,7)}
+const ease=x=>x<.15?0:x<.5?(1-Math.cos((x-.15)/.35*Math.PI))/2:x<.65?1:(1+Math.cos((x-.65)/.35*Math.PI))/2;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let rafOn=false;
+function tick(ts){const L=document.querySelectorAll('details[open] svg.anim');if(!L.length){rafOn=false;return}
+ const f=ease((ts%3200)/3200);L.forEach(s=>{s.innerHTML=pose(s.dataset.x,f)});requestAnimationFrame(tick)}
+document.addEventListener('toggle',e=>{const s=e.target.querySelector&&e.target.querySelector('svg.anim');if(!s||!e.target.open)return;
+ s.innerHTML=pose(s.dataset.x,RM?1:0);if(!RM&&!rafOn){rafOn=true;requestAnimationFrame(tick)}},true);
+
+function renderAll(){renderTop();renderWeek();renderLog()}
+renderAll();
+art=null;
+}
+</script>
+</body>
+</html>
