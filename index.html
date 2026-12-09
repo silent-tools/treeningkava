@@ -167,7 +167,7 @@ details summary{cursor:pointer;margin-top:8px;color:var(--band);font-weight:600}
       <li><b>Lävi:</b> 95–100% läve pulsist.</li>
       <li><b>VO2max:</b> sõida tunde järgi, 9/10. Pulss jõuab 3 minutiga järele alles korduse lõpus.</li>
       <li><b>Pulsi viivitus:</b> intervalli esimesel 1–2 minutil pulss alles tõuseb. Vali võimsus või takistus tunde järgi ja kontrolli pulssi korduse teises pooles.</li>
-      <li><b>Kui ratas näitab vatte,</b> pane need logisse märkusesse. Nii saad 12. nädalal tulemusi võrrelda.</li>
+      <li><b>Logi:</b> pane kirja sõiduaeg, keskmine võimsus ja keskmine pulss. Intervalltrennis lisaks intervallide keskmine võimsus ja pulss. Sama pulsi juures kasvav võimsus näitab, et vorm paraneb.</li>
       <li><b>Pulsivöö:</b> rinnavöö on intervallides palju täpsem kui käekell.</li>
       <li><b>Hommik:</b> riided ja vesi õhtul valmis, enne trenni kerge suupiste. Kui ei taha, tee 10 minutit Z2 ja otsusta siis.</li>
       <li>Kui sul on südame- või vererõhuprobleeme, räägi enne intensiivse trenni alustamist arstiga.</li>
@@ -185,6 +185,8 @@ details summary{cursor:pointer;margin-top:8px;color:var(--band);font-weight:600}
   <div class="set">
     <label for="start">Kava alguskuupäev (esmaspäev)<input type="date" id="start"></label>
     <label for="lthr">Läve pulss, lööki/min<input type="number" id="lthr" inputmode="numeric" min="100" max="210" placeholder="pärast testi" style="width:9em"></label>
+    <button class="btn ghost" id="xls">Kopeeri Excelisse</button>
+    <button class="btn ghost" id="csv">Laadi alla CSV</button>
     <button class="btn ghost" id="copy">Kopeeri andmed</button>
     <button class="btn ghost" id="wipe">Kustuta kõik</button>
     <button class="btn warn" id="confirmWipe">Jah, kustuta</button>
@@ -205,6 +207,7 @@ details summary{cursor:pointer;margin-top:8px;color:var(--band);font-weight:600}
 .seg button[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .fld{display:grid;gap:4px;font-size:15px}
+.fld[hidden]{display:none}
 .fld input,.fld textarea{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);width:100%}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 </style>
@@ -219,9 +222,11 @@ details summary{cursor:pointer;margin-top:8px;color:var(--band);font-weight:600}
     <div class="q">Mida sa tegelikult tegid?</div>
     <div class="grid2">
       <label class="fld" for="fDate">Kuupäev<input type="date" id="fDate"></label>
-      <label class="fld" for="fMin">Rattasõit, min<input type="number" id="fMin" inputmode="numeric" min="0" max="300"></label>
-      <label class="fld" for="fHr">Keskmine pulss<input type="number" id="fHr" inputmode="numeric" min="60" max="220" placeholder="soovi korral"></label>
-      <label class="fld" for="fKm">Läbitud, km<input type="number" id="fKm" inputmode="decimal" step="0.1" min="0" placeholder="soovi korral"></label>
+      <label class="fld" for="fMin">Sõiduaeg, min<input type="number" id="fMin" inputmode="numeric" min="0" max="300"></label>
+      <label class="fld" for="fW">Keskmine võimsus, W<input type="number" id="fW" inputmode="numeric" min="0" max="1500"></label>
+      <label class="fld" for="fHr">Keskmine pulss<input type="number" id="fHr" inputmode="numeric" min="60" max="220"></label>
+      <label class="fld qf" for="fIW">Intervallid, kesk. W<input type="number" id="fIW" inputmode="numeric" min="0" max="1500"></label>
+      <label class="fld qf" for="fIHr">Intervallid, kesk. pulss<input type="number" id="fIHr" inputmode="numeric" min="60" max="220"></label>
       <label class="fld" for="fKg">Hommikune kaal, kg<input type="number" id="fKg" inputmode="decimal" step="0.1" min="40" max="200" placeholder="soovi korral"></label>
     </div>
     <div id="strBox"><div class="q">Jõutrenn</div><div class="seg c3" id="str"></div></div>
@@ -319,7 +324,7 @@ const PH=['Taastamine','Ehitus','Intensiivsus'];
 const Z2=(m)=>({m,p:'Z2',d:'Ühtlane sõit tsoonis 2: pulss {z2}, saad rääkida täislausetega. Esimesed 10 min tõuse tempoga järk-järgult.'});
 const Q=(m,p,d)=>({m,p,d,q:1});
 const W=[
-[{...Z2(40),s:'A1',sm:25},Q(40,'Test','Pulsitest: 10 min soojendus · 30 min nii kõvasti, kui suudad ühtlaselt hoida · ülejäänu maha. Viimase 20 min keskmine pulss on sinu läve pulss. Sisesta see seadetesse, siis arvutab äpp kõik tsoonid. Kui ratas näitab vatte, pane kirja ka keskmine võimsus.'),{...Z2(40),s:'B1',sm:25}],
+[{...Z2(40),s:'A1',sm:25},Q(40,'Test','Pulsitest: 10 min soojendus · 30 min nii kõvasti, kui suudad ühtlaselt hoida · ülejäänu maha. Viimase 20 min keskmine pulss on sinu läve pulss. Sisesta see seadetesse, siis arvutab äpp kõik tsoonid. Pane kirja ka testi keskmine võimsus.'),{...Z2(40),s:'B1',sm:25}],
 [{...Z2(40),s:'A1',sm:25},Q(45,'Sweet spot','15 min soojendus · 3 × 8 min pulsiga {ss}, vahel 4 min kergelt · ülejäänu maha.'),{...Z2(40),s:'B1',sm:25}],
 [{...Z2(40),s:'A1',sm:25},Q(50,'Sweet spot','15 min soojendus · 3 × 10 min pulsiga {ss}, vahel 5 min · ülejäänu maha.'),{...Z2(40),s:'B1',sm:25}],
 [{...Z2(35),s:'A1',sm:20,k:1},Q(40,'Sweet spot','Kergem nädal · 2 × 8 min pulsiga {ss}, vahel 5 min.'),{...Z2(35),s:'B1',sm:20,k:1}],
@@ -330,7 +335,7 @@ const W=[
 [{...Z2(35),s:'A3',sm:30},Q(50,'VO2max','20 min soojendus koos 2 × 1 min kiirendusega · 5 × 3 min {vo}, vahel 3 min · maha.'),{...Z2(35),s:'B3',sm:30}],
 [{...Z2(35),s:'A3',sm:30},Q(60,'Lävi','15 min soojendus · 3 × 12 min pulsiga {th}, vahel 5 min · ülejäänu maha.'),{...Z2(35),s:'B3',sm:30}],
 [{...Z2(35),s:'A3',sm:30},Q(55,'VO2max','20 min soojendus · 6 × 3 min {vo}, vahel 3 min · maha.'),{...Z2(35),s:'B3',sm:30}],
-[{...Z2(35),s:'A3',sm:25,k:1},Q(40,'Test','Sama pulsitest nagu 1. nädalal. Võrdle tulemust: kui ratas näitab vatte, siis võimsust; kui ei, siis sõidu tunnetust samal pulsil.'),{...Z2(35),s:'B3',sm:25,k:1}]];
+[{...Z2(35),s:'A3',sm:25,k:1},Q(40,'Test','Sama pulsitest nagu 1. nädalal. Võrdle tulemust: võimsust ja pulssi.'),{...Z2(35),s:'B3',sm:25,k:1}]];
 const EASY=[4,8,12];
 const FEEL=['Väga väsinud','Väsinud','Normaalne','Hea','Väga hea'];
 const PLAN=['Liiga kerge','Paras','Liiga raske'];
@@ -402,7 +407,7 @@ function renderLog(){
   $('sum').innerHTML='<div><span class="num">'+(af==null?'–':FEEL[Math.round(af)].split(' ').pop())+'</span><small>keskmine enesetunne</small></div>'
    +'<div><span class="num">'+cnt[1]+'</span><small>korda paras</small></div>'
    +'<div><span class="num">'+(cnt[2]+' / '+cnt[0])+'</span><small>liiga raske / kerge</small></div>';
-  $('hist').innerHTML=all.length?all.map(([k,l])=>{const m=k.match(/w(\d+)s(\d)/);return '<li><b>'+esc(fd(l.date))+' · nädal '+m[1]+', trenn '+m[2]+'</b><div class="m">'+(l.skip?'Jäi vahele':(FEEL[l.feel]||'')+' · kava '+(PLAN[l.plan]||'').toLowerCase()+' · '+esc(l.min)+' min ratast'+(l.s!=null?' · jõud: '+SD[l.s].toLowerCase():'')+(l.hr?' · pulss '+esc(l.hr):'')+(l.km?' · '+esc(l.km)+' km':'')+(l.kg?' · '+esc(String(l.kg).replace('.',','))+' kg':''))+(l.note?'<br>'+esc(l.note):'')+'</div></li>'}).join(''):'<li class="empty">Kirjeid veel pole. Pärast esimest trenni vajuta „Kirjuta üles”.</li>';
+  $('hist').innerHTML=all.length?all.map(([k,l])=>{const m=k.match(/w(\d+)s(\d)/);return '<li><b>'+esc(fd(l.date))+' · nädal '+m[1]+', trenn '+m[2]+'</b><div class="m">'+(l.skip?'Jäi vahele':(FEEL[l.feel]||'')+' · kava '+(PLAN[l.plan]||'').toLowerCase()+' · '+esc(l.min)+' min ratast'+(l.s!=null?' · jõud: '+SD[l.s].toLowerCase():'')+(l.w?' · '+esc(l.w)+' W':'')+(l.hr?' · pulss '+esc(l.hr):'')+(l.iw||l.ihr?' · intervallid '+(l.iw?esc(l.iw)+' W':'')+(l.ihr?' / '+esc(l.ihr):''):'')+(l.kg?' · '+esc(String(l.kg).replace('.',','))+' kg':''))+(l.note?'<br>'+esc(l.note):'')+'</div></li>'}).join(''):'<li class="empty">Kirjeid veel pole. Pärast esimest trenni vajuta „Kirjuta üles”.</li>';
   drawKg();
 }
 
@@ -432,7 +437,7 @@ function openForm(i){
   $('fPlan').textContent='Kava: ratas '+s.m+' min'+(s.s?' + '+STR[s.s].t.toLowerCase()+' '+s.sm+' min':'');
   seg('feel',FEEL,'feel');seg('plan',PLAN,'plan');seg('str',SD,'s');
   $('strBox').hidden=!s.s;
-  $('fDate').value=l.date||today();$('fMin').value=l.min??s.m;$('fHr').value=l.hr||'';$('fKm').value=l.km||'';$('fKg').value=l.kg||'';$('fNote').value=l.note||'';
+  $('fDate').value=l.date||today();$('fMin').value=l.min??s.m;$('fHr').value=l.hr||'';$('fW').value=l.w||'';$('fIW').value=l.iw||'';$('fIHr').value=l.ihr||'';document.querySelectorAll('.qf').forEach(e=>e.hidden=!s.q);$('fKg').value=l.kg||'';$('fNote').value=l.note||'';
   $('fDel').hidden=!S.logs[key(wk,i)];
   $('veil').classList.add('open');
 }
@@ -453,9 +458,9 @@ async function save(){
   try{await art.publish(buildDoc())}catch(e){$('saveState').textContent=(e&&e.code==='conflict')?'Leht uuendati teises seadmes, laen uuesti.':'Salvestatud ainult selles brauseris ('+esc(e&&e.code||'viga')+').'}
 }
 
-$('form').addEventListener('submit',e=>{e.preventDefault();if(!edit)return;
+$('form').addEventListener('submit',e=>{e.preventDefault();if(!edit)return;const s0=W[edit.w-1][edit.i];
   const n=v=>v===''?null:+String(v).replace(',','.');
-  S.logs[key(edit.w,edit.i)]={date:$('fDate').value||today(),feel:sel.feel??2,plan:sel.plan??1,s:W[edit.w-1][edit.i].s?(sel.s??0):null,min:n($('fMin').value)??0,hr:n($('fHr').value),km:n($('fKm').value),kg:n($('fKg').value),note:$('fNote').value.trim().slice(0,300)};
+  S.logs[key(edit.w,edit.i)]={date:$('fDate').value||today(),feel:sel.feel??2,plan:sel.plan??1,s:W[edit.w-1][edit.i].s?(sel.s??0):null,min:n($('fMin').value)??0,hr:n($('fHr').value),w:n($('fW').value),iw:s0.q?n($('fIW').value):null,ihr:s0.q?n($('fIHr').value):null,kg:n($('fKg').value),note:$('fNote').value.trim().slice(0,300)};
   close();save()});
 $('fSkip').addEventListener('click',()=>{if(!edit)return;S.logs[key(edit.w,edit.i)]={date:$('fDate').value||today(),skip:1,min:0,note:$('fNote').value.trim().slice(0,300)};close();save()});
 $('fDel').addEventListener('click',()=>{if(!edit)return;delete S.logs[key(edit.w,edit.i)];close();save()});
@@ -470,6 +475,13 @@ $('start').value=S.start;
 $('lthr').value=S.lthr||'';
 $('lthr').addEventListener('change',e=>{const v=+e.target.value;S.lthr=(v>=100&&v<=210)?v:null;save()});
 $('start').addEventListener('change',e=>{if(!e.target.value)return;S.start=e.target.value;wk=curWeek();save()});
+function rows(){const H=['Kuupäev','Nädal','Trenn','Tüüp','Plaan min','Sõit min','Kesk W','Kesk pulss','Intervallid W','Intervallid pulss','Jõutrenn','Enesetunne','Kava tundus','Kaal kg','Märkus'];
+ const num=v=>v==null||v===''?'':String(v).replace('.',',');
+ const R=Object.entries(S.logs).sort((a,b)=>a[1].date<b[1].date?-1:1).map(([k,l])=>{const m=k.match(/w(\d+)s(\d)/),s=W[m[1]-1][m[2]-1];
+  return [l.date,m[1],m[2],s.p+(s.s?' + '+STR[s.s].t:''),s.m+(s.sm||0),l.skip?'0':num(l.min),num(l.w),num(l.hr),num(l.iw),num(l.ihr),l.skip?'':(l.s!=null?SD[l.s]:''),l.skip?'Jäi vahele':(FEEL[l.feel]||''),l.skip?'':(PLAN[l.plan]||''),num(l.kg),(l.note||'').replace(/[\t\n;]/g,' ')]});
+ return [H,...R]}
+$('xls').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(rows().map(r=>r.join('\t')).join('\n'));$('xls').textContent='Kopeeritud, kleebi Excelisse'}catch(e){$('xls').textContent='Ei õnnestunud'}});
+$('csv').addEventListener('click',()=>{try{const b=new Blob(['\ufeff'+rows().map(r=>r.join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='hommikutrenn-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove()}catch(e){$('csv').textContent='Ei õnnestunud'}});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));$('copy').textContent='Kopeeritud'}catch(e){$('copy').textContent='Ei õnnestunud'}});
 $('wipe').addEventListener('click',()=>{$('confirmWipe').style.display='inline-block'});
 $('confirmWipe').addEventListener('click',()=>{S.logs={};$('confirmWipe').style.display='none';save()});
