@@ -184,6 +184,7 @@ details summary{cursor:pointer;margin-top:8px;color:var(--band);font-weight:600}
   <h2>Seaded</h2>
   <div class="set">
     <label for="start">Kava alguskuupäev (esmaspäev)<input type="date" id="start"></label>
+    <label for="ftp">FTP, W<input type="number" id="ftp" inputmode="numeric" min="60" max="500" style="width:7em"></label>
     <label for="lthr">Läve pulss, lööki/min<input type="number" id="lthr" inputmode="numeric" min="100" max="210" placeholder="pärast testi" style="width:9em"></label>
     <button class="btn ghost" id="xls">Kopeeri Excelisse</button>
     <button class="btn ghost" id="csv">Laadi alla CSV</button>
@@ -240,7 +241,7 @@ details summary{cursor:pointer;margin-top:8px;color:var(--band);font-weight:600}
   </form>
 </div>
 
-<script type="application/json" id="state" data-own>{"start":"2026-12-07","rev":0,"logs":{}}</script>
+<script type="application/json" id="state" data-own>{"start": "2026-12-07", "rev": 0, "logs": {}}</script>
 <script data-own>
 {
 const TPL=document.documentElement.cloneNode(true);
@@ -321,20 +322,20 @@ function exHtml(id,reps){const x=EX[id];return '<li><details><summary><span>'+x.
  +'<p><b>Vigade eest hoia:</b> '+x.e.join('; ').toLowerCase()+'.</p>'
  +'<p><b>Asendus:</b> '+x.lo+'.</p></div></details></li>'}
 const PH=['Taastamine','Ehitus','Intensiivsus'];
-const Z2=(m)=>({m,p:'Z2',d:'Ühtlane sõit tsoonis 2: pulss {z2}, saad rääkida täislausetega. Esimesed 10 min tõuse tempoga järk-järgult.'});
+const Z2=(m)=>({m,p:'Z2',d:'Ühtlane sõit tsoonis 2: <b>{z2w}</b> ja pulss <b>alla {z2top}</b>. Kui pulss läheb üle, võta 5–10 W maha. Esimesed 5 min kergemalt. Kasuta ratta käsitsi režiimi, mitte valmisprogrammi.'});
 const Q=(m,p,d)=>({m,p,d,q:1});
 const W=[
 [{...Z2(40),s:'A1',sm:25},Q(40,'Test','Pulsitest: 10 min soojendus · 30 min nii kõvasti, kui suudad ühtlaselt hoida · ülejäänu maha. Viimase 20 min keskmine pulss on sinu läve pulss. Sisesta see seadetesse, siis arvutab äpp kõik tsoonid. Pane kirja ka testi keskmine võimsus.'),{...Z2(40),s:'B1',sm:25}],
-[{...Z2(40),s:'A1',sm:25},Q(45,'Sweet spot','15 min soojendus · 3 × 8 min pulsiga {ss}, vahel 4 min kergelt · ülejäänu maha.'),{...Z2(40),s:'B1',sm:25}],
-[{...Z2(40),s:'A1',sm:25},Q(50,'Sweet spot','15 min soojendus · 3 × 10 min pulsiga {ss}, vahel 5 min · ülejäänu maha.'),{...Z2(40),s:'B1',sm:25}],
-[{...Z2(35),s:'A1',sm:20,k:1},Q(40,'Sweet spot','Kergem nädal · 2 × 8 min pulsiga {ss}, vahel 5 min.'),{...Z2(35),s:'B1',sm:20,k:1}],
-[{...Z2(35),s:'A2',sm:30},Q(55,'Sweet spot','15 min soojendus · 3 × 12 min pulsiga {ss}, vahel 5 min · ülejäänu maha.'),{...Z2(35),s:'B2',sm:30}],
-[{...Z2(35),s:'A2',sm:30},Q(55,'Sweet spot','15 min soojendus · 2 × 20 min pulsiga {ss}, vahel 5 min · ülejäänu maha.'),{...Z2(35),s:'B2',sm:30}],
-[{...Z2(35),s:'A2',sm:30},Q(60,'Lävi','15 min soojendus · 4 × 8 min pulsiga {th}, vahel 4 min · ülejäänu maha.'),{...Z2(35),s:'B2',sm:30}],
-[{...Z2(30),s:'A2',sm:25,k:1},Q(45,'Sweet spot','Kergem nädal · 2 × 12 min pulsiga {ss}, vahel 5 min.'),{...Z2(30),s:'B2',sm:25,k:1}],
-[{...Z2(35),s:'A3',sm:30},Q(50,'VO2max','20 min soojendus koos 2 × 1 min kiirendusega · 5 × 3 min {vo}, vahel 3 min · maha.'),{...Z2(35),s:'B3',sm:30}],
-[{...Z2(35),s:'A3',sm:30},Q(60,'Lävi','15 min soojendus · 3 × 12 min pulsiga {th}, vahel 5 min · ülejäänu maha.'),{...Z2(35),s:'B3',sm:30}],
-[{...Z2(35),s:'A3',sm:30},Q(55,'VO2max','20 min soojendus · 6 × 3 min {vo}, vahel 3 min · maha.'),{...Z2(35),s:'B3',sm:30}],
+[{...Z2(40),s:'A1',sm:25},Q(45,'Sweet spot','15 min soojendus · 3 × 8 min <b>{ssw}</b>, pulss {ss}, vahel 4 min kergelt · ülejäänu maha.'),{...Z2(40),s:'B1',sm:25}],
+[{...Z2(40),s:'A1',sm:25},Q(50,'Sweet spot','15 min soojendus · 3 × 10 min <b>{ssw}</b>, pulss {ss}, vahel 5 min · ülejäänu maha.'),{...Z2(40),s:'B1',sm:25}],
+[{...Z2(35),s:'A1',sm:20,k:1},Q(40,'Sweet spot','Kergem nädal · 2 × 8 min <b>{ssw}</b>, pulss {ss}, vahel 5 min.'),{...Z2(35),s:'B1',sm:20,k:1}],
+[{...Z2(35),s:'A2',sm:30},Q(55,'Sweet spot','15 min soojendus · 3 × 12 min <b>{ssw}</b>, pulss {ss}, vahel 5 min · ülejäänu maha.'),{...Z2(35),s:'B2',sm:30}],
+[{...Z2(35),s:'A2',sm:30},Q(55,'Sweet spot','15 min soojendus · 2 × 20 min <b>{ssw}</b>, pulss {ss}, vahel 5 min · ülejäänu maha.'),{...Z2(35),s:'B2',sm:30}],
+[{...Z2(35),s:'A2',sm:30},Q(60,'Lävi','15 min soojendus · 4 × 8 min <b>{thw}</b>, pulss {th}, vahel 4 min · ülejäänu maha.'),{...Z2(35),s:'B2',sm:30}],
+[{...Z2(30),s:'A2',sm:25,k:1},Q(45,'Sweet spot','Kergem nädal · 2 × 12 min <b>{ssw}</b>, pulss {ss}, vahel 5 min.'),{...Z2(30),s:'B2',sm:25,k:1}],
+[{...Z2(35),s:'A3',sm:30},Q(50,'VO2max','20 min soojendus koos 2 × 1 min kiirendusega · 5 × 3 min <b>{vow}</b> ({vo}), vahel 3 min · maha.'),{...Z2(35),s:'B3',sm:30}],
+[{...Z2(35),s:'A3',sm:30},Q(60,'Lävi','15 min soojendus · 3 × 12 min <b>{thw}</b>, pulss {th}, vahel 5 min · ülejäänu maha.'),{...Z2(35),s:'B3',sm:30}],
+[{...Z2(35),s:'A3',sm:30},Q(55,'VO2max','20 min soojendus · 6 × 3 min <b>{vow}</b> ({vo}), vahel 3 min · maha.'),{...Z2(35),s:'B3',sm:30}],
 [{...Z2(35),s:'A3',sm:25,k:1},Q(40,'Test','Sama pulsitest nagu 1. nädalal. Võrdle tulemust: võimsust ja pulssi.'),{...Z2(35),s:'B3',sm:25,k:1}]];
 W.forEach((w,i)=>{if(i>0){const t=w[0];w[0]=w[2];w[2]=t}});
 const EASY=[4,8,12];
@@ -357,8 +358,8 @@ let art=null,wk=curWeek(),edit=null,sel={};
 
 function curWeek(){const d=Math.floor((pd(today())-pd(S.start))/864e5);return Math.min(12,Math.max(1,Math.floor(d/7)+1))}
 const key=(w,i)=>'w'+w+'s'+(i+1);
-function zf(t){const l=+S.lthr||0,r=(a,b)=>l?Math.round(a*l)+'–'+Math.round(b*l):Math.round(a*100)+'–'+Math.round(b*100)+'% läve pulsist';
- return t.replace('{z2}',r(.75,.85)).replace('{ss}',r(.90,.95)).replace('{th}',r(.95,1)).replace('{vo}','maksimaalse ühtlase pingutusega (9/10), pulss ei jõua 3 minutiga järele, sõida tunde järgi');}
+function zf(t){const l=+S.lthr||0,f=+S.ftp||148,r=(a,b)=>l?Math.round(a*l)+'–'+Math.round(b*l):Math.round(a*100)+'–'+Math.round(b*100)+'% läve pulsist',w=(a,b)=>Math.round(a*f/5)*5+'–'+Math.round(b*f/5)*5+' W';
+ return t.replace('{z2w}',w(.65,.75)).replace('{z2top}',l?Math.round(.85*l):'85% läve pulsist').replace('{z2}',r(.75,.85)).replace('{ssw}',w(.88,.94)).replace('{ss}',r(.90,.95)).replace('{thw}',w(.95,1)).replace('{th}',r(.95,1)).replace('{vow}',w(1.1,1.2)).replace('{vo}','9/10, pulss jõuab järele alles korduse lõpus');}
 function desc(s){return zf(s.d)+(s.k?' Jõutrennis tee igast harjutusest 1 seeria vähem.':'')}
 
 function renderTop(){
@@ -474,6 +475,8 @@ $('prev').addEventListener('click',()=>{if(wk>1){wk--;renderAll()}});
 $('next').addEventListener('click',()=>{if(wk<12){wk++;renderAll()}});
 $('start').value=S.start;
 $('lthr').value=S.lthr||'';
+$('ftp').value=S.ftp||148;
+$('ftp').addEventListener('change',e=>{const v=+e.target.value;S.ftp=(v>=60&&v<=500)?v:148;save()});
 $('lthr').addEventListener('change',e=>{const v=+e.target.value;S.lthr=(v>=100&&v<=210)?v:null;save()});
 $('start').addEventListener('change',e=>{if(!e.target.value)return;S.start=e.target.value;wk=curWeek();save()});
 function rows(){const H=['Kuupäev','Nädal','Trenn','Tüüp','Plaan min','Sõit min','Kesk W','Kesk pulss','Intervallid W','Intervallid pulss','Jõutrenn','Enesetunne','Kava tundus','Kaal kg','Märkus'];
