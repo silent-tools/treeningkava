@@ -141,13 +141,13 @@ details summary{cursor:pointer;margin-top:8px;color:var(--band);font-weight:600}
 .rules li{margin-bottom:6px}
 </style>
   <h2>Kava ülevaade</h2>
-  <p class="phase">Iga trenn kestab kõige rohkem 65 minutit.</p>
+  <p class="phase">Trennipäevad E, K ja N, iga trenn kuni 65 minutit. Teisipäev on varupäev: kui mõni trenn jääb ära, tee see teisipäeval.</p>
   <div class="ph"><h3>Nädalad 1–4 · Taastamine</h3><p>Aeroobne baas tuleb tagasi, sidemed ja kõõlused harjuvad koormusega. Sweet spot intervallid ja jõutrennis 3 × 8 umbes 3 kordusega varuks. 1. nädalal pulsitest. 4. nädal on kergem.</p></div>
   <div class="ph"><h3>Nädalad 5–8 · Ehitus</h3><p>Sweet spoti blokid lähevad pikemaks, 7. nädalal tuleb lävi. Jõutrennis 4 × 6 umbes 2 kordusega varuks. 8. nädal on kergem.</p></div>
   <div class="ph"><h3>Nädalad 9–12 · Intensiivsus</h3><p>VO2max ja lävi vahelduvad, jõutrennis 4 × 5 umbes 1–2 kordusega varuks. 12. nädalal kordustest ja kerge nädal.</p></div>
   <details><summary>Jõutrenni reeglid</summary>
     <ul class="rules">
-      <li><b>Nädal:</b> trenn 1 on alakeha (A), trenn 3 ülakeha (B). Trenn 2 on ainult ratas.</li>
+      <li><b>Nädal:</b> alates 2. nädalast on trenn 1 (E) ülakeha (B) ja trenn 3 (N) alakeha (A). Trenn 2 (K) on ainult ratas. Nii on jalad intervallipäevaks puhanud.</li>
       <li><b>Järjekord:</b> kõigepealt Z2 sõit, siis jõutrenn. Enne kükki ja surumist tee 2–3 kerget soojendusseeriat (näiteks tühi kang × 8, 50% × 5, 70% × 3).</li>
       <li><b>Põhiharjutused</b> (kükk, rumeenia jõutõmme, surumine, ülatõmme): tee kõik ühe harjutuse seeriad ära, puhka iga seeria järel 2 min ja mine siis järgmise harjutuse juurde.</li>
       <li><b>Paar:</b> kaks abiharjutust järjest ilma pausita, siis 60 s pausi. See on üks ring. Nii mahub trenn ajalimiidi sisse.</li>
@@ -336,11 +336,12 @@ const W=[
 [{...Z2(35),s:'A3',sm:30},Q(60,'Lävi','15 min soojendus · 3 × 12 min pulsiga {th}, vahel 5 min · ülejäänu maha.'),{...Z2(35),s:'B3',sm:30}],
 [{...Z2(35),s:'A3',sm:30},Q(55,'VO2max','20 min soojendus · 6 × 3 min {vo}, vahel 3 min · maha.'),{...Z2(35),s:'B3',sm:30}],
 [{...Z2(35),s:'A3',sm:25,k:1},Q(40,'Test','Sama pulsitest nagu 1. nädalal. Võrdle tulemust: võimsust ja pulssi.'),{...Z2(35),s:'B3',sm:25,k:1}]];
+W.forEach((w,i)=>{if(i>0){const t=w[0];w[0]=w[2];w[2]=t}});
 const EASY=[4,8,12];
 const FEEL=['Väga väsinud','Väsinud','Normaalne','Hea','Väga hea'];
 const PLAN=['Liiga kerge','Paras','Liiga raske'];
 const SD=['Tehtud','Osaliselt','Jäi ära'];
-const DAYS=['E','K','R'];
+const DAYS=['E','K','N'];
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -351,7 +352,7 @@ const fd=s=>{const d=pd(s);return d.getDate()+'.'+(d.getMonth()+1)+'.'};
 
 let S;
 try{S=JSON.parse($('state').textContent)}catch(e){S={start:'2026-12-07',rev:0,logs:{}}}
-try{const L=JSON.parse(localStorage.getItem('hommikutrenn')||'null');if(L&&L.rev>(S.rev||0))S=L}catch(e){}
+try{const L=JSON.parse(localStorage.getItem('hommikutrenn')||'null');if(L&&L.logs){if(!(S.rev>0))S=L;else for(const k in L.logs)if(!S.logs[k])S.logs[k]=L.logs[k]}}catch(e){}
 let art=null,wk=curWeek(),edit=null,sel={};
 
 function curWeek(){const d=Math.floor((pd(today())-pd(S.start))/864e5);return Math.min(12,Math.max(1,Math.floor(d/7)+1))}
@@ -365,7 +366,7 @@ function renderTop(){
   const done=L.filter(l=>!l.skip);
   $('sDone').textContent=done.length;
   $('sMin').textContent=done.reduce((a,l)=>a+(+l.min||0),0);
-  const kg=L.filter(l=>l.kg).sort((a,b)=>a.date<b.date?-1:1);
+  const kg=L.filter(l=>l.kg).concat(S.kgx||[]).sort((a,b)=>a.date<b.date?-1:1);
   $('sKg').textContent=kg.length>1?((kg.at(-1).kg-kg[0].kg>0?'+':'')+(kg.at(-1).kg-kg[0].kg).toFixed(1)).replace('.',','):'–';
   const c=curWeek(),st=pd(S.start);
   $('sub').textContent=pd(today())<st?'Algab '+fd(S.start)+' · 3 trenni nädalas':'Nädal '+c+' / 12 · faas '+PH[Math.floor((c-1)/4)].toLowerCase();
@@ -394,7 +395,7 @@ function renderWeek(){
     +'<span class="pill">Ratas '+s.m+' min</span><span class="pill'+(s.q?' on':'')+'">'+s.p+'</span>'+(r?'<span class="pill">'+r.t+' '+s.sm+' min</span>':'')
     +'<p>'+desc(s)+'</p>'
     +(r?strHtml(r):'')
-    +(l?'<div class="log">'+(l.skip?'Jäi vahele':esc(fd(l.date))+' · '+(FEEL[l.feel]||'')+' · kava '+(PLAN[l.plan]||'').toLowerCase()+' · '+esc(l.min)+' min')+(l.note?' · „'+esc(l.note)+'“':'')+'</div>':'')
+    +(l?'<div class="log">'+(l.skip?'Jäi vahele':[esc(fd(l.date)),FEEL[l.feel],l.plan!=null?'kava '+PLAN[l.plan].toLowerCase():'',esc(l.min)+' min'+(l.w?' · '+esc(l.w)+' W':'')].filter(Boolean).join(' · '))+(l.note?' · „'+esc(l.note)+'“':'')+'</div>':'')
     +'<button class="btn'+(l?' ghost':'')+'" data-k="'+i+'">'+(l?'Muuda kirjet':'Kirjuta üles')+'</button></article>';
   }).join('');
 }
@@ -403,17 +404,17 @@ function renderLog(){
   const all=Object.entries(S.logs).sort((a,b)=>a[1].date<b[1].date?1:-1);
   const L=all.map(e=>e[1]).filter(l=>!l.skip);
   const cnt=PLAN.map((_,i)=>L.filter(l=>l.plan===i).length);
-  const af=L.length?(L.reduce((a,l)=>a+(l.feel??2),0)/L.length):null;
+  const LF=L.filter(l=>l.feel!=null);const af=LF.length?(LF.reduce((a,l)=>a+l.feel,0)/LF.length):null;
   $('sum').innerHTML='<div><span class="num">'+(af==null?'–':FEEL[Math.round(af)].split(' ').pop())+'</span><small>keskmine enesetunne</small></div>'
    +'<div><span class="num">'+cnt[1]+'</span><small>korda paras</small></div>'
    +'<div><span class="num">'+(cnt[2]+' / '+cnt[0])+'</span><small>liiga raske / kerge</small></div>';
-  $('hist').innerHTML=all.length?all.map(([k,l])=>{const m=k.match(/w(\d+)s(\d)/);return '<li><b>'+esc(fd(l.date))+' · nädal '+m[1]+', trenn '+m[2]+'</b><div class="m">'+(l.skip?'Jäi vahele':(FEEL[l.feel]||'')+' · kava '+(PLAN[l.plan]||'').toLowerCase()+' · '+esc(l.min)+' min ratast'+(l.s!=null?' · jõud: '+SD[l.s].toLowerCase():'')+(l.w?' · '+esc(l.w)+' W':'')+(l.hr?' · pulss '+esc(l.hr):'')+(l.iw||l.ihr?' · intervallid '+(l.iw?esc(l.iw)+' W':'')+(l.ihr?' / '+esc(l.ihr):''):'')+(l.kg?' · '+esc(String(l.kg).replace('.',','))+' kg':''))+(l.note?'<br>'+esc(l.note):'')+'</div></li>'}).join(''):'<li class="empty">Kirjeid veel pole. Pärast esimest trenni vajuta „Kirjuta üles”.</li>';
+  $('hist').innerHTML=all.length?all.map(([k,l])=>{const m=k.match(/w(\d+)s(\d)/);return '<li><b>'+esc(fd(l.date))+' · nädal '+m[1]+', trenn '+m[2]+'</b><div class="m">'+(l.skip?'Jäi vahele':[FEEL[l.feel],l.plan!=null?'kava '+PLAN[l.plan].toLowerCase():''].filter(Boolean).concat([esc(l.min)+' min ratast']).join(' · ')+(l.s!=null?' · jõud: '+SD[l.s].toLowerCase():'')+(l.w?' · '+esc(l.w)+' W':'')+(l.hr?' · pulss '+esc(l.hr):'')+(l.iw||l.ihr?' · intervallid '+(l.iw?esc(l.iw)+' W':'')+(l.ihr?' / '+esc(l.ihr):''):'')+(l.kg?' · '+esc(String(l.kg).replace('.',','))+' kg':''))+(l.note?'<br>'+esc(l.note):'')+'</div></li>'}).join(''):'<li class="empty">Kirjeid veel pole. Pärast esimest trenni vajuta „Kirjuta üles”.</li>';
   drawKg();
 }
 
 const svg=$('kgSvg');
 function drawKg(){
-  const P=Object.values(S.logs).filter(l=>l.kg).sort((a,b)=>a.date<b.date?-1:1);
+  const P=Object.values(S.logs).filter(l=>l.kg).concat(S.kgx||[]).sort((a,b)=>a.date<b.date?-1:1);
   $('kgFig').hidden=P.length<2;if(P.length<2)return;
   const Wd=svg.clientWidth,H=svg.clientHeight;if(!Wd)return;
   const v=P.map(p=>+p.kg),lo=Math.min(...v)-0.5,hi=Math.max(...v)+0.5,t0=pd(P[0].date),t1=pd(P.at(-1).date),sp=Math.max(1,t1-t0);
