@@ -249,7 +249,7 @@ details summary{cursor:pointer;margin-top:8px;color:var(--band);font-weight:600}
   </form>
 </div>
 
-<script type="application/json" id="state" data-own>{"start": "2026-12-07", "rev": 0, "logs": {}}</script>
+<script type="application/json" id="state" data-own>{"start": "2026-12-07", "lthr": 156, "rev": 1797576040555, "logs": {"w1s1": {"date": "2026-12-09", "feel": null, "plan": null, "s": 0, "min": 40, "hr": null, "w": 127, "iw": null, "ihr": null, "kg": null, "note": "14 min 115 W, 1 min 95 W, 24 min 136 W (Z2 jaoks liiga kõva). Jõutrenn 23 min, kesk. pulss 130."}, "w1s2": {"date": "2026-12-10", "feel": null, "plan": null, "s": null, "min": 40, "hr": 142, "w": null, "iw": 154, "ihr": 156, "kg": null, "note": "Pulsitest: 10 min sooja + 30 min. Kadents ~95, max pulss 168. Läve pulss ~156, FTP ~145–150 W."}, "w1s3": {"date": "2026-12-11", "skip": 1, "min": 0, "note": "Reede ei sobi, 2. nädal algab E 14.12."}, "w2s1": {"date": "2026-12-14", "feel": null, "plan": null, "s": 0, "min": 38, "hr": 122, "w": 110, "iw": null, "ihr": null, "kg": null, "note": "Z2 + jõud B. Ratta programm: ~15 min allamäge peaaegu ilma koormuseta, siis tasane (kokku 29:57, kesk. 103 W), seejärel teine programm 8:00 137 W (pisut liiga kõva). Z2 andmed ebatäpsed. Jõutrenn 25 min, kesk. pulss 121."}, "w2s2": {"date": "2026-12-16", "feel": null, "plan": 0, "s": null, "min": 42, "hr": 127, "w": null, "iw": 128, "ihr": null, "kg": null, "note": "Soojendus 6 min 73 W + intervallisõit 36 min kesk. 128 W (max 174, kadents 89). Pulss kogu trenn 127, max 149; sweet spoti pulss (140–148) tuli kätte alles viimases intervallis. Tundus lihtne → FTP tõstetud 160 W peale. Lisaks 7 min kõhulihaseid."}, "w2s3": {"date": "2026-12-18", "feel": null, "plan": null, "s": 0, "min": 40, "hr": 123, "w": 113, "iw": null, "ihr": null, "kg": null, "note": "Z2 + jõud A. 40:04, kesk. 113 W (max 137), kadents 84. Pulss 123, max 141; alates ~24. min 128–138, kohati üle 133. Jõutrenn 26 min, kesk. pulss 138, lisaks 2 kõhulihaste harjutust."}}, "kgx": [{"date": "2026-12-07", "kg": 90.6}], "ftp": 160}</script>
 <script data-own>
 {
 const TPL=document.documentElement.cloneNode(true);
@@ -361,7 +361,7 @@ const fd=s=>{const d=pd(s);return d.getDate()+'.'+(d.getMonth()+1)+'.'};
 
 let S;
 try{S=JSON.parse($('state').textContent)}catch(e){S={start:'2026-12-07',rev:0,logs:{}}}
-try{const L=JSON.parse(localStorage.getItem('hommikutrenn')||'null');if(L&&L.logs){if(!(S.rev>0))S=L;else for(const k in L.logs)if(!S.logs[k])S.logs[k]=L.logs[k]}}catch(e){}
+try{const L=JSON.parse(localStorage.getItem('hommikutrenn')||'null');if(L&&L.logs){for(const k in S.logs)if(!L.logs[k])L.logs[k]=S.logs[k];if(!L.ftp)L.ftp=S.ftp;if(!L.lthr)L.lthr=S.lthr;if(S.kgx&&!L.kgx)L.kgx=S.kgx;S=L}}catch(e){}
 let art=null,wk=curWeek(),edit=null,sel={};
 
 function curWeek(){const d=Math.floor((pd(today())-pd(S.start))/864e5);return Math.min(12,Math.max(1,Math.floor(d/7)+1))}
