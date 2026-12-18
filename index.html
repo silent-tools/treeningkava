@@ -73,7 +73,13 @@ button{cursor:pointer}
 .phase{color:var(--mut);margin:0 0 14px}
 .tip{background:var(--panel);border-left:4px solid var(--band);padding:12px 14px;border-radius:8px;margin-bottom:14px}
 .ses{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:var(--bg)}
-.ses.done{border-color:color-mix(in srgb,var(--band) 50%,var(--line))}
+.ses.done{padding:0 14px;background:var(--panel)}
+.ses.done[open]{padding:0 14px 14px;background:var(--bg)}
+.dsum{display:flex!important;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;min-height:52px;margin:0!important;color:var(--ink)!important;font-weight:400!important;list-style:none;cursor:pointer}
+.dsum::-webkit-details-marker{display:none}
+.dsum b{font-weight:600}
+.dmeta{color:var(--mut);font-size:14px;white-space:nowrap}
+.ses.done[open] .dsum{border-bottom:1px solid var(--line);margin-bottom:10px!important}
 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .sh h3{margin:0;font-size:18px}
 .tot{font-family:"Barlow Condensed",sans-serif;font-size:30px;white-space:nowrap}
@@ -93,6 +99,8 @@ button{cursor:pointer}
 .exd ol{margin:6px 0;padding-left:20px}
 .exd ol li{margin-bottom:4px}
 .mus{color:var(--mut)}
+.lhint{font-size:14px;color:var(--mut);margin:0 0 8px}
+#liftBox .fld input{font-size:16px}
 .anw{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:12px;align-items:center;background:var(--panel);border-radius:12px;padding:8px 10px;margin:4px 0 8px}
 .anim{width:100%;height:auto;aspect-ratio:240/212;display:block}
 .cues{display:grid;gap:6px}
@@ -162,9 +170,9 @@ details summary{cursor:pointer;margin-top:8px;color:var(--band);font-weight:600}
   <details><summary>Tsoonid ja hommikureeglid</summary>
     <ul class="rules">
       <li><b>Läve pulss</b> on keskmine pulss 30 min maksimaalse ühtlase pingutuse viimasel 20 minutil. Selle saad 1. nädala testist.</li>
-      <li><b>Z2:</b> 75–85% läve pulsist, saad rääkida täislausetega.</li>
-      <li><b>Sweet spot:</b> 90–95% läve pulsist, raske, aga kontrollitud.</li>
-      <li><b>Lävi:</b> 95–100% läve pulsist.</li>
+      <li><b>Z2:</b> <span data-z="{z2w}, pulss {z2}"></span>. Saad rääkida täislausetega.</li>
+      <li><b>Sweet spot:</b> <span data-z="{ssw}, pulss {ss}"></span>. Raske, aga kontrollitud.</li>
+      <li><b>Lävi:</b> <span data-z="{thw}, pulss {th}"></span>.</li>
       <li><b>VO2max:</b> sõida tunde järgi, 9/10. Pulss jõuab 3 minutiga järele alles korduse lõpus.</li>
       <li><b>Pulsi viivitus:</b> intervalli esimesel 1–2 minutil pulss alles tõuseb. Vali võimsus või takistus tunde järgi ja kontrolli pulssi korduse teises pooles.</li>
       <li><b>Logi:</b> pane kirja sõiduaeg, keskmine võimsus ja keskmine pulss. Intervalltrennis lisaks intervallide keskmine võimsus ja pulss. Sama pulsi juures kasvav võimsus näitab, et vorm paraneb.</li>
@@ -230,7 +238,7 @@ details summary{cursor:pointer;margin-top:8px;color:var(--band);font-weight:600}
       <label class="fld qf" for="fIHr">Intervallid, kesk. pulss<input type="number" id="fIHr" inputmode="numeric" min="60" max="220"></label>
       <label class="fld" for="fKg">Hommikune kaal, kg<input type="number" id="fKg" inputmode="decimal" step="0.1" min="40" max="200" placeholder="soovi korral"></label>
     </div>
-    <div id="strBox"><div class="q">Jõutrenn</div><div class="seg c3" id="str"></div></div>
+    <div id="strBox"><div class="q">Jõutrenn</div><div class="seg c3" id="str"></div><div class="q">Tööseeriad (ilma soojendusseeriateta)</div><p class="lhint">Kirjuta kg×kordused, seeriad komaga: <b>50×8, 50×8, 50×7</b>. Kui kõik seeriad on samad, piisab: <b>50×8×3</b>.</p><div id="liftBox" style="display:grid;gap:8px"></div></div>
     <label class="fld" for="fNote" style="margin-top:12px">Märkus<textarea id="fNote" rows="2" placeholder="nt halvasti magatud, põlv andis tunda"></textarea></label>
     <div class="acts">
       <button type="submit" class="btn">Salvesta</button>
@@ -358,7 +366,7 @@ let art=null,wk=curWeek(),edit=null,sel={};
 
 function curWeek(){const d=Math.floor((pd(today())-pd(S.start))/864e5);return Math.min(12,Math.max(1,Math.floor(d/7)+1))}
 const key=(w,i)=>'w'+w+'s'+(i+1);
-function zf(t){const l=+S.lthr||0,f=+S.ftp||148,r=(a,b)=>l?Math.round(a*l)+'–'+Math.round(b*l):Math.round(a*100)+'–'+Math.round(b*100)+'% läve pulsist',w=(a,b)=>Math.round(a*f/5)*5+'–'+Math.round(b*f/5)*5+' W';
+function zf(t){const l=+S.lthr||156,f=+S.ftp||148,r=(a,b)=>l?Math.round(a*l)+'–'+Math.round(b*l):Math.round(a*100)+'–'+Math.round(b*100)+'% läve pulsist',w=(a,b)=>Math.round(a*f/5)*5+'–'+Math.round(b*f/5)*5+' W';
  return t.replace('{z2w}',w(.65,.75)).replace('{z2top}',l?Math.round(.85*l):'85% läve pulsist').replace('{z2}',r(.75,.85)).replace('{ssw}',w(.88,.94)).replace('{ss}',r(.90,.95)).replace('{thw}',w(.95,1)).replace('{th}',r(.95,1)).replace('{vow}',w(1.1,1.2)).replace('{vo}','9/10, pulss jõuab järele alles korduse lõpus');}
 function desc(s){return zf(s.d)+(s.k?' Jõutrennis tee igast harjutusest 1 seeria vähem.':'')}
 
@@ -392,12 +400,13 @@ function renderWeek(){
   $('advice').innerHTML=advice();
   $('sessions').innerHTML=W[wk-1].map((s,i)=>{
     const l=S.logs[key(wk,i)],r=s.s&&STR[s.s];
-    return '<article class="ses'+(l?' done':'')+'"><div class="sh"><h3>Trenn '+(i+1)+' <span style="color:var(--mut);font-weight:400">· soovitus '+DAYS[i]+'</span></h3><span class="tot">'+(s.m+(s.sm||0))+' <small>min</small></span></div>'
-    +'<span class="pill">Ratas '+s.m+' min</span><span class="pill'+(s.q?' on':'')+'">'+s.p+'</span>'+(r?'<span class="pill">'+r.t+' '+s.sm+' min</span>':'')
-    +'<p>'+desc(s)+'</p>'
-    +(r?strHtml(r):'')
+    const head='<div class="sh"><h3>Trenn '+(i+1)+' <span style="color:var(--mut);font-weight:400">· soovitus '+DAYS[i]+'</span></h3><span class="tot">'+(s.m+(s.sm||0))+' <small>min</small></span></div>';
+    const body='<span class="pill">Ratas '+s.m+' min</span><span class="pill'+(s.q?' on':'')+'">'+s.p+'</span>'+(r?'<span class="pill">'+r.t+' '+s.sm+' min</span>':'')
+    +'<p>'+desc(s)+'</p>'+(r?strHtml(r):'')
     +(l?'<div class="log">'+(l.skip?'Jäi vahele':[esc(fd(l.date)),FEEL[l.feel],l.plan!=null?'kava '+PLAN[l.plan].toLowerCase():'',esc(l.min)+' min'+(l.w?' · '+esc(l.w)+' W':'')].filter(Boolean).join(' · '))+(l.note?' · „'+esc(l.note)+'“':'')+'</div>':'')
-    +'<button class="btn'+(l?' ghost':'')+'" data-k="'+i+'">'+(l?'Muuda kirjet':'Kirjuta üles')+'</button></article>';
+    +'<button class="btn'+(l?' ghost':'')+'" data-k="'+i+'">'+(l?'Muuda kirjet':'Kirjuta üles')+'</button>';
+    if(!l)return '<article class="ses">'+head+body+'</article>';
+    return '<details class="ses done"><summary class="dsum"><span><b>Trenn '+(i+1)+'</b> · '+(l.skip?'jäi vahele':'tehtud '+esc(fd(l.date)))+'</span><span class="dmeta">'+(l.skip?'':esc(l.min)+' min'+(l.w?' · '+esc(l.w)+' W':'')+(l.hr?' · '+esc(l.hr)+' lööki':''))+'</span></summary>'+head+body+'</details>';
   }).join('');
 }
 
@@ -409,7 +418,7 @@ function renderLog(){
   $('sum').innerHTML='<div><span class="num">'+(af==null?'–':FEEL[Math.round(af)].split(' ').pop())+'</span><small>keskmine enesetunne</small></div>'
    +'<div><span class="num">'+cnt[1]+'</span><small>korda paras</small></div>'
    +'<div><span class="num">'+(cnt[2]+' / '+cnt[0])+'</span><small>liiga raske / kerge</small></div>';
-  $('hist').innerHTML=all.length?all.map(([k,l])=>{const m=k.match(/w(\d+)s(\d)/);return '<li><b>'+esc(fd(l.date))+' · nädal '+m[1]+', trenn '+m[2]+'</b><div class="m">'+(l.skip?'Jäi vahele':[FEEL[l.feel],l.plan!=null?'kava '+PLAN[l.plan].toLowerCase():''].filter(Boolean).concat([esc(l.min)+' min ratast']).join(' · ')+(l.s!=null?' · jõud: '+SD[l.s].toLowerCase():'')+(l.w?' · '+esc(l.w)+' W':'')+(l.hr?' · pulss '+esc(l.hr):'')+(l.iw||l.ihr?' · intervallid '+(l.iw?esc(l.iw)+' W':'')+(l.ihr?' / '+esc(l.ihr):''):'')+(l.kg?' · '+esc(String(l.kg).replace('.',','))+' kg':''))+(l.note?'<br>'+esc(l.note):'')+'</div></li>'}).join(''):'<li class="empty">Kirjeid veel pole. Pärast esimest trenni vajuta „Kirjuta üles”.</li>';
+  $('hist').innerHTML=all.length?all.map(([k,l])=>{const m=k.match(/w(\d+)s(\d)/);return '<li><b>'+esc(fd(l.date))+' · nädal '+m[1]+', trenn '+m[2]+'</b><div class="m">'+(l.skip?'Jäi vahele':[FEEL[l.feel],l.plan!=null?'kava '+PLAN[l.plan].toLowerCase():''].filter(Boolean).concat([esc(l.min)+' min ratast']).join(' · ')+(l.s!=null?' · jõud: '+SD[l.s].toLowerCase():'')+(l.w?' · '+esc(l.w)+' W':'')+(l.hr?' · pulss '+esc(l.hr):'')+(l.iw||l.ihr?' · intervallid '+(l.iw?esc(l.iw)+' W':'')+(l.ihr?' / '+esc(l.ihr):''):'')+(l.kg?' · '+esc(String(l.kg).replace('.',','))+' kg':''))+(l.lifts?Object.entries(l.lifts).map(([id,t])=>'<br>'+liftLine(id,t)).join(''):'')+(l.note?'<br>'+esc(l.note):'')+'</div></li>'}).join(''):'<li class="empty">Kirjeid veel pole. Pärast esimest trenni vajuta „Kirjuta üles”.</li>';
   drawKg();
 }
 
@@ -432,6 +441,12 @@ const ro=new ResizeObserver(drawKg);ro.observe(svg);
 function seg(id,labels,field){
   $(id).innerHTML=labels.map((t,i)=>'<button type="button" data-v="'+i+'" aria-pressed="'+(sel[field]===i)+'">'+t+'</button>').join('');
 }
+function liftIds(s){if(!s.s)return [];const r=STR[s.s];return r.m.map(x=>x[0]).concat(r.p.map(x=>x[0])).concat(r.f?[r.f[0]]:[])}
+function parseSets(t){const o=[];String(t||'').replace(/(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+)(?:\s*[x×*]\s*(\d+))?/g,(_,kg,r,n)=>{for(let i=0;i<(+n||1);i++)o.push({kg:+kg.replace(',','.'),r:+r})});return o}
+function liftStat(t){const S=parseSets(t);if(!S.length)return null;const reps=S.reduce((a,x)=>a+x.r,0),vol=S.reduce((a,x)=>a+x.kg*x.r,0),top=S.reduce((a,x)=>x.kg>a.kg||(x.kg===a.kg&&x.r>a.r)?x:a,S[0]),e1=Math.max(...S.map(x=>x.kg*(1+x.r/30)));
+ return {sets:S.length,reps,vol:Math.round(vol),avg:Math.round(vol/reps*10)/10,top,e1:Math.round(e1)}}
+const fmt=v=>String(v).replace('.',',');
+function liftLine(id,t){const s=liftStat(t);if(!s)return '';return EX[id].n+': '+esc(t)+' → kesk. '+fmt(s.avg)+' kg, maht '+s.vol+' kg, hinnanguline max '+s.e1+' kg'}
 function openForm(i){
   const s=W[wk-1][i],l=S.logs[key(wk,i)]||{};
   edit={w:wk,i};sel={feel:l.feel,plan:l.plan,s:l.s};
@@ -439,6 +454,8 @@ function openForm(i){
   $('fPlan').textContent='Kava: ratas '+s.m+' min'+(s.s?' + '+STR[s.s].t.toLowerCase()+' '+s.sm+' min':'');
   seg('feel',FEEL,'feel');seg('plan',PLAN,'plan');seg('str',SD,'s');
   $('strBox').hidden=!s.s;
+  $('liftBox').innerHTML=liftIds(s).map(id=>'<label class="fld" for="lf_'+id+'">'+EX[id].n+'<input type="text" id="lf_'+id+'" autocomplete="off" placeholder="nt 50×8×3"></label>').join('');
+  liftIds(s).forEach(id=>{$('lf_'+id).value=(l.lifts&&l.lifts[id])||''});
   $('fDate').value=l.date||today();$('fMin').value=l.min??s.m;$('fHr').value=l.hr||'';$('fW').value=l.w||'';$('fIW').value=l.iw||'';$('fIHr').value=l.ihr||'';document.querySelectorAll('.qf').forEach(e=>e.hidden=!s.q);$('fKg').value=l.kg||'';$('fNote').value=l.note||'';
   $('fDel').hidden=!S.logs[key(wk,i)];
   $('veil').classList.add('open');
@@ -462,7 +479,7 @@ async function save(){
 
 $('form').addEventListener('submit',e=>{e.preventDefault();if(!edit)return;const s0=W[edit.w-1][edit.i];
   const n=v=>v===''?null:+String(v).replace(',','.');
-  S.logs[key(edit.w,edit.i)]={date:$('fDate').value||today(),feel:sel.feel??2,plan:sel.plan??1,s:W[edit.w-1][edit.i].s?(sel.s??0):null,min:n($('fMin').value)??0,hr:n($('fHr').value),w:n($('fW').value),iw:s0.q?n($('fIW').value):null,ihr:s0.q?n($('fIHr').value):null,kg:n($('fKg').value),note:$('fNote').value.trim().slice(0,300)};
+  S.logs[key(edit.w,edit.i)]={date:$('fDate').value||today(),feel:sel.feel??2,plan:sel.plan??1,s:W[edit.w-1][edit.i].s?(sel.s??0):null,min:n($('fMin').value)??0,hr:n($('fHr').value),w:n($('fW').value),iw:s0.q?n($('fIW').value):null,ihr:s0.q?n($('fIHr').value):null,kg:n($('fKg').value),lifts:(()=>{const o={};liftIds(s0).forEach(id=>{const v=$('lf_'+id).value.trim().slice(0,80);if(v)o[id]=v});return Object.keys(o).length?o:null})(),note:$('fNote').value.trim().slice(0,300)};
   close();save()});
 $('fSkip').addEventListener('click',()=>{if(!edit)return;S.logs[key(edit.w,edit.i)]={date:$('fDate').value||today(),skip:1,min:0,note:$('fNote').value.trim().slice(0,300)};close();save()});
 $('fDel').addEventListener('click',()=>{if(!edit)return;delete S.logs[key(edit.w,edit.i)];close();save()});
@@ -479,10 +496,10 @@ $('ftp').value=S.ftp||148;
 $('ftp').addEventListener('change',e=>{const v=+e.target.value;S.ftp=(v>=60&&v<=500)?v:148;save()});
 $('lthr').addEventListener('change',e=>{const v=+e.target.value;S.lthr=(v>=100&&v<=210)?v:null;save()});
 $('start').addEventListener('change',e=>{if(!e.target.value)return;S.start=e.target.value;wk=curWeek();save()});
-function rows(){const H=['Kuupäev','Nädal','Trenn','Tüüp','Plaan min','Sõit min','Kesk W','Kesk pulss','Intervallid W','Intervallid pulss','Jõutrenn','Enesetunne','Kava tundus','Kaal kg','Märkus'];
+function rows(){const H=['Kuupäev','Nädal','Trenn','Tüüp','Plaan min','Sõit min','Kesk W','Kesk pulss','Intervallid W','Intervallid pulss','Jõutrenn','Enesetunne','Kava tundus','Kaal kg','Jõuseeriad','Märkus'];
  const num=v=>v==null||v===''?'':String(v).replace('.',',');
  const R=Object.entries(S.logs).sort((a,b)=>a[1].date<b[1].date?-1:1).map(([k,l])=>{const m=k.match(/w(\d+)s(\d)/),s=W[m[1]-1][m[2]-1];
-  return [l.date,m[1],m[2],s.p+(s.s?' + '+STR[s.s].t:''),s.m+(s.sm||0),l.skip?'0':num(l.min),num(l.w),num(l.hr),num(l.iw),num(l.ihr),l.skip?'':(l.s!=null?SD[l.s]:''),l.skip?'Jäi vahele':(FEEL[l.feel]||''),l.skip?'':(PLAN[l.plan]||''),num(l.kg),(l.note||'').replace(/[\t\n;]/g,' ')]});
+  return [l.date,m[1],m[2],s.p+(s.s?' + '+STR[s.s].t:''),s.m+(s.sm||0),l.skip?'0':num(l.min),num(l.w),num(l.hr),num(l.iw),num(l.ihr),l.skip?'':(l.s!=null?SD[l.s]:''),l.skip?'Jäi vahele':(FEEL[l.feel]||''),l.skip?'':(PLAN[l.plan]||''),num(l.kg),l.lifts?Object.entries(l.lifts).map(([id,t])=>{const s=liftStat(t);return EX[id].n+' '+t+(s?' (kesk '+fmt(s.avg)+' kg, maht '+s.vol+', max~'+s.e1+')':'')}).join(' | ').replace(/[\t\n;]/g,' '):'',(l.note||'').replace(/[\t\n;]/g,' ')]});
  return [H,...R]}
 $('xls').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(rows().map(r=>r.join('\t')).join('\n'));$('xls').textContent='Kopeeritud, kleebi Excelisse'}catch(e){$('xls').textContent='Ei õnnestunud'}});
 $('csv').addEventListener('click',()=>{try{const b=new Blob(['\ufeff'+rows().map(r=>r.join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='hommikutrenn-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove()}catch(e){$('csv').textContent='Ei õnnestunud'}});
@@ -537,7 +554,7 @@ function tick(ts){const L=document.querySelectorAll('details[open] svg.anim');if
 document.addEventListener('toggle',e=>{const s=e.target.querySelector&&e.target.querySelector('svg.anim');if(!s||!e.target.open)return;
  s.innerHTML=pose(s.dataset.x,RM?1:0);if(!RM&&!rafOn){rafOn=true;requestAnimationFrame(tick)}},true);
 
-function renderAll(){renderTop();renderWeek();renderLog()}
+function renderAll(){document.querySelectorAll('[data-z]').forEach(e=>{e.textContent=zf(e.dataset.z)});renderTop();renderWeek();renderLog()}
 renderAll();
 art=null;
 }
